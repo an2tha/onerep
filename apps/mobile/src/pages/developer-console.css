@@ -885,3 +885,11 @@
     display: none;
   }
 }
+@media (max-width: 360px) {
+  .dp .dp-topline { padding-inline: 12px; gap: 6px; }
+  .dp .dp-brand { font-size: 20px; }
+  .dp .dp-brand img { width: 26px; height: 26px; }
+  .dp .dp-brand span { margin-left: 3px; padding-left: 6px; font-size: 12px; }
+  .dp .dp-topline nav { gap: 0; }
+  .dp .dp-topline nav > .dp-secondary { padding-inline: 10px; }
+}
