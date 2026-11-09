@@ -1,3 +1,4 @@
+import { validCallback } from "./clientPolicy";
 import { httpAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -80,14 +81,15 @@ export const preflight = httpAction(async () => {
  * authorization server — which happens to be the same deployment, but a client
  * is not entitled to assume that.
  */
-export const protectedResourceMetadata = httpAction(async () => {
+export const protectedResourceMetadata = httpAction(async (_ctx, request) => {
+  const rest = new URL(request.url).pathname.endsWith("/v1");
   return json(
     {
-      resource: RESOURCE_URL,
+      resource: rest ? `${convexSiteUrl}/v1` : RESOURCE_URL,
       authorization_servers: [convexSiteUrl],
       scopes_supported: ["read", "write"],
       bearer_methods_supported: ["header"],
-      resource_documentation: "https://onerep.life/mcp",
+      resource_documentation: rest ? "https://developers.onerep.life" : "https://onerep.life/mcp",
     },
     200,
     { "Cache-Control": "public, max-age=3600" },
@@ -152,31 +154,11 @@ export const register = httpAction(async (ctx, request) => {
     return oauthError("invalid_redirect_uri", "Too many redirect URIs.");
   }
 
-  for (const uri of redirectUris) {
-    let parsed: URL;
-    try {
-      parsed = new URL(uri);
-    } catch {
-      return oauthError("invalid_redirect_uri", `Not a URL: ${uri}`);
-    }
-    const loopback =
-      parsed.hostname === "localhost" ||
-      parsed.hostname === "127.0.0.1" ||
-      parsed.hostname === "[::1]";
-    // https everywhere, except loopback — which is where a desktop client
-    // parks its callback listener and is not a network hop at all — and
-    // private schemes, which are how a native app gets called back.
-    const privateScheme =
-      parsed.protocol !== "http:" && parsed.protocol !== "https:";
-    if (parsed.protocol === "http:" && !loopback) {
-      return oauthError(
-        "invalid_redirect_uri",
-        `Redirect URIs must use https unless they are loopback: ${uri}`,
-      );
-    }
-    if (privateScheme && !/^[a-z][a-z0-9+.-]*:$/.test(parsed.protocol)) {
-      return oauthError("invalid_redirect_uri", `Unsupported scheme: ${uri}`);
-    }
+  if (!redirectUris.every(validCallback)) {
+    return oauthError(
+      "invalid_redirect_uri",
+      "Use HTTPS, loopback HTTP or a reverse-domain native callback, without credentials or fragments.",
+    );
   }
 
   // A client that says it will authenticate gets a secret; one that says it
@@ -291,7 +273,10 @@ export const authorize = httpAction(async (ctx, request) => {
       "That client is not registered with OneRep, or its registration was removed.",
     );
   }
-  if (!client.redirectUris.includes(redirectUri)) {
+  if (
+    !validCallback(redirectUri) ||
+    !client.redirectUris.includes(redirectUri)
+  ) {
     return errorPage(
       "That redirect is not allowed",
       "The app asked to be sent to an address it never registered. This is refused on purpose.",
@@ -518,6 +503,8 @@ async function issue(
       supersedes: args.supersedes,
     });
   } catch (error) {
+    if (error instanceof Error && error.message.includes("INVALID_GRANT"))
+      return oauthError("invalid_grant", "The grant is no longer active.");
     if (error instanceof Error && error.message.includes("CONNECTION_LIMIT")) {
       return oauthError(
         "access_denied",

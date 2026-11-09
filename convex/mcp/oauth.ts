@@ -10,6 +10,7 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getAuthUser, safeGetAuthUser } from "../lib/auth";
+import { activeClient, validCallback } from "./clientPolicy";
 import { randomSecret, sha256Hex } from "./tokens";
 
 /**
@@ -84,11 +85,8 @@ function safeLabel(value: string | undefined, fallback: string) {
 export const clientByClientId = internalQuery({
   args: { clientId: v.string() },
   handler: async (ctx, args) => {
-    const row = await ctx.db
-      .query("mcpOauthClients")
-      .withIndex("by_clientId", (q) => q.eq("clientId", args.clientId))
-      .unique();
-    if (!row || row.revokedAt !== undefined) return null;
+    const row = await activeClient(ctx, args.clientId);
+    if (!row) return null;
     return {
       id: row._id,
       clientId: row.clientId,
@@ -172,6 +170,7 @@ export const createClient = action({
   args: {
     clientName: v.string(),
     redirectUris: v.array(v.string()),
+    publicClient: v.optional(v.boolean()),
   },
   handler: async (
     ctx,
@@ -183,31 +182,22 @@ export const createClient = action({
     if (redirectUris.length === 0) {
       throw new Error("A client needs at least one redirect URI.");
     }
-    for (const uri of redirectUris) {
-      // http is allowed only on loopback, which is where desktop clients park
-      // their callback listener. Anywhere else it is a credential over the
-      // open wire, and the client can go get a certificate.
-      let parsed: URL;
-      try {
-        parsed = new URL(uri);
-      } catch {
-        throw new Error(`Not a URL: ${uri}`);
-      }
-      const loopback =
-        parsed.hostname === "localhost" ||
-        parsed.hostname === "127.0.0.1" ||
-        parsed.hostname === "[::1]";
-      if (parsed.protocol === "http:" && !loopback) {
-        throw new Error(`Redirect URIs must use https: ${uri}`);
-      }
+    if (redirectUris.length > 10 || !redirectUris.every(validCallback)) {
+      throw new Error(
+        "Register up to ten HTTPS, loopback, or reverse-domain native callbacks, without credentials or fragments.",
+      );
     }
 
     const clientId = randomSecret(CLIENT_ID_PREFIX, 16);
-    const clientSecret = randomSecret(CLIENT_SECRET_PREFIX);
+    const clientSecret = args.publicClient
+      ? ""
+      : randomSecret(CLIENT_SECRET_PREFIX);
 
     await ctx.runMutation(internal.mcp.oauth.storeManualClient, {
       clientId,
-      clientSecretHash: await sha256Hex(clientSecret),
+      clientSecretHash: clientSecret
+        ? await sha256Hex(clientSecret)
+        : undefined,
       clientName: args.clientName,
       redirectUris,
     });
@@ -219,7 +209,7 @@ export const createClient = action({
 export const storeManualClient = internalMutation({
   args: {
     clientId: v.string(),
-    clientSecretHash: v.string(),
+    clientSecretHash: v.optional(v.string()),
     clientName: v.string(),
     redirectUris: v.array(v.string()),
   },
@@ -315,7 +305,10 @@ export const approve = action({
       clientId: args.clientId,
     });
     if (!client) throw new Error("That app is no longer registered.");
-    if (!redirectAllowed(client.redirectUris, args.redirectUri)) {
+    if (
+      !validCallback(args.redirectUri) ||
+      !redirectAllowed(client.redirectUris, args.redirectUri)
+    ) {
       // Never redirect to an address the client did not register, not even to
       // report an error. That is the whole shape of the attack.
       throw new Error("That app asked to be sent somewhere it isn't allowed.");
@@ -333,7 +326,7 @@ export const approve = action({
       return { redirectTo: target.toString() };
     }
 
-    if (args.codeChallenge.length < 43) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(args.codeChallenge)) {
       throw new Error("That app sent a malformed PKCE challenge.");
     }
 
@@ -469,8 +462,16 @@ export const issueGrant = internalMutation({
   handler: async (ctx, args) => {
     const now = Date.now();
 
+    if (!(await activeClient(ctx, args.clientId)))
+      throw new Error("INVALID_GRANT");
     if (args.supersedes !== undefined) {
       const previous = await ctx.db.get(args.supersedes);
+      if (
+        !previous ||
+        previous.revokedAt !== undefined ||
+        previous.expiresAt <= now
+      )
+        throw new Error("INVALID_GRANT");
       await ctx.db.patch(args.supersedes, { revokedAt: now });
       // Only the access token this refresh token minted. Rotation is worth
       // nothing if the old pair keeps working, and worth less than nothing if
@@ -598,12 +599,21 @@ export const listConnections = query({
       .order("desc")
       .collect();
 
+    const refresh = await ctx.db
+      .query("mcpRefreshTokens")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .collect();
+    const renewable = new Set(
+      refresh
+        .filter((row) => row.revokedAt === undefined && row.expiresAt > now)
+        .map((row) => row.accessTokenId),
+    );
     return tokens
       .filter(
         (row) =>
           row.clientId !== undefined &&
           row.revokedAt === undefined &&
-          (row.expiresAt ?? Infinity) > now,
+          ((row.expiresAt ?? Infinity) > now || renewable.has(row._id)),
       )
       .map((row) => ({
         id: row._id,
