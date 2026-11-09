@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type ObjectType } from "convex/values";
 import {
   action,
   internalMutation,
@@ -373,9 +373,14 @@ export const storeAuthCode = internalMutation({
 // Token issuance
 // ---------------------------------------------------------------------------
 
+const tokenHashes = {
+  accessTokenHash: v.string(),
+  accessTokenPrefix: v.string(),
+  refreshTokenHash: v.string(),
+};
+
 export type RedeemResult =
-  | { ok: true; userId: string; scopes: Scope[]; codeChallenge: string }
-  | { ok: false; reason: string };
+  { ok: true; scopes: Scope[] } | { ok: false; reason: string };
 
 /**
  * Burns an authorization code and reports what it was worth.
@@ -386,6 +391,9 @@ export type RedeemResult =
  */
 export const redeemAuthCode = internalMutation({
   args: {
+    ...tokenHashes,
+    clientName: v.string(),
+    challenge: v.string(),
     codeHash: v.string(),
     clientId: v.string(),
     redirectUri: v.string(),
@@ -397,12 +405,6 @@ export const redeemAuthCode = internalMutation({
       .unique();
 
     if (!row) return { ok: false, reason: "That code is not valid." };
-    if (row.consumedAt !== undefined) {
-      // Cut the grant it already produced: either this is a replay or the
-      // client is confused, and both are better resolved by starting again.
-      await revokeGrant(ctx, row.userId, row.clientId);
-      return { ok: false, reason: "That code has already been used." };
-    }
     if (row.expiresAt <= Date.now()) {
       return { ok: false, reason: "That code has expired." };
     }
@@ -413,13 +415,29 @@ export const redeemAuthCode = internalMutation({
       return { ok: false, reason: "Redirect URI does not match the request." };
     }
 
-    await ctx.db.patch(row._id, { consumedAt: Date.now() });
-    return {
-      ok: true,
+    if (row.codeChallenge !== args.challenge) {
+      return {
+        ok: false,
+        reason: "The code_verifier does not match the authorization request.",
+      };
+    }
+    if (row.consumedAt !== undefined) {
+      // Cut the grant it already produced: either this is a replay or the
+      // client is confused, and both are better resolved by starting again.
+      await revokeGrant(ctx, row.userId, row.clientId);
+      return { ok: false, reason: "That code has already been used." };
+    }
+    await storeGrant(ctx, {
       userId: row.userId,
+      clientId: row.clientId,
       scopes: row.scopes,
-      codeChallenge: row.codeChallenge,
-    };
+      clientName: args.clientName,
+      accessTokenHash: args.accessTokenHash,
+      accessTokenPrefix: args.accessTokenPrefix,
+      refreshTokenHash: args.refreshTokenHash,
+    });
+    await ctx.db.patch(row._id, { consumedAt: Date.now() });
+    return { ok: true, scopes: row.scopes };
   },
 });
 
@@ -447,78 +465,81 @@ async function revokeGrant(ctx: MutationCtx, userId: string, clientId: string) {
   }
 }
 
-export const issueGrant = internalMutation({
-  args: {
-    userId: v.string(),
-    clientId: v.string(),
-    clientName: v.string(),
-    scopes: v.array(scopeValidator),
-    accessTokenHash: v.string(),
-    accessTokenPrefix: v.string(),
-    refreshTokenHash: v.string(),
-    /** Set when this replaces an earlier refresh token rather than starting fresh. */
-    supersedes: v.optional(v.id("mcpRefreshTokens")),
-  },
-  handler: async (ctx, args) => {
-    const now = Date.now();
+const grantArgs = {
+  ...tokenHashes,
+  userId: v.string(),
+  clientId: v.string(),
+  clientName: v.string(),
+  scopes: v.array(scopeValidator),
+  supersedes: v.optional(v.id("mcpRefreshTokens")),
+};
 
-    if (!(await activeClient(ctx, args.clientId)))
+async function storeGrant(
+  ctx: MutationCtx,
+  args: ObjectType<typeof grantArgs>,
+) {
+  const now = Date.now();
+
+  if (!(await activeClient(ctx, args.clientId)))
+    throw new Error("INVALID_GRANT");
+  if (args.supersedes !== undefined) {
+    const previous = await ctx.db.get(args.supersedes);
+    if (
+      !previous ||
+      previous.revokedAt !== undefined ||
+      previous.expiresAt <= now
+    )
       throw new Error("INVALID_GRANT");
-    if (args.supersedes !== undefined) {
-      const previous = await ctx.db.get(args.supersedes);
-      if (
-        !previous ||
-        previous.revokedAt !== undefined ||
-        previous.expiresAt <= now
-      )
-        throw new Error("INVALID_GRANT");
-      await ctx.db.patch(args.supersedes, { revokedAt: now });
-      // Only the access token this refresh token minted. Rotation is worth
-      // nothing if the old pair keeps working, and worth less than nothing if
-      // it takes the user's other machine down with it.
-      if (previous?.accessTokenId) {
-        const stale = await ctx.db.get(previous.accessTokenId);
-        if (stale && stale.revokedAt === undefined) {
-          await ctx.db.patch(stale._id, { revokedAt: now });
-        }
-      }
-    } else {
-      const tokens = await ctx.db
-        .query("mcpTokens")
-        .withIndex("by_userId", (q) => q.eq("userId", args.userId))
-        .collect();
-      const live = tokens.filter(
-        (row) =>
-          row.clientId !== undefined &&
-          row.revokedAt === undefined &&
-          (row.expiresAt ?? Infinity) > now,
-      );
-      if (live.length >= MAX_CONNECTIONS) {
-        throw new Error("CONNECTION_LIMIT");
+    await ctx.db.patch(args.supersedes, { revokedAt: now });
+    // Only the access token this refresh token minted. Rotation is worth
+    // nothing if the old pair keeps working, and worth less than nothing if
+    // it takes the user's other machine down with it.
+    if (previous?.accessTokenId) {
+      const stale = await ctx.db.get(previous.accessTokenId);
+      if (stale && stale.revokedAt === undefined) {
+        await ctx.db.patch(stale._id, { revokedAt: now });
       }
     }
+  } else {
+    const tokens = await ctx.db
+      .query("mcpTokens")
+      .withIndex("by_userId", (q) => q.eq("userId", args.userId))
+      .collect();
+    const live = tokens.filter(
+      (row) =>
+        row.clientId !== undefined &&
+        row.revokedAt === undefined &&
+        (row.expiresAt ?? Infinity) > now,
+    );
+    if (live.length >= MAX_CONNECTIONS) {
+      throw new Error("CONNECTION_LIMIT");
+    }
+  }
 
-    const accessTokenId = await ctx.db.insert("mcpTokens", {
-      userId: args.userId,
-      name: args.clientName,
-      tokenHash: args.accessTokenHash,
-      prefix: args.accessTokenPrefix,
-      scopes: args.scopes,
-      createdAt: now,
-      clientId: args.clientId,
-      expiresAt: now + ACCESS_TOKEN_TTL_MS,
-    });
+  const accessTokenId = await ctx.db.insert("mcpTokens", {
+    userId: args.userId,
+    name: args.clientName,
+    tokenHash: args.accessTokenHash,
+    prefix: args.accessTokenPrefix,
+    scopes: args.scopes,
+    createdAt: now,
+    clientId: args.clientId,
+    expiresAt: now + ACCESS_TOKEN_TTL_MS,
+  });
 
-    await ctx.db.insert("mcpRefreshTokens", {
-      tokenHash: args.refreshTokenHash,
-      clientId: args.clientId,
-      userId: args.userId,
-      scopes: args.scopes,
-      accessTokenId,
-      createdAt: now,
-      expiresAt: now + REFRESH_TOKEN_TTL_MS,
-    });
-  },
+  await ctx.db.insert("mcpRefreshTokens", {
+    tokenHash: args.refreshTokenHash,
+    clientId: args.clientId,
+    userId: args.userId,
+    scopes: args.scopes,
+    accessTokenId,
+    createdAt: now,
+    expiresAt: now + REFRESH_TOKEN_TTL_MS,
+  });
+}
+export const issueGrant = internalMutation({
+  args: grantArgs,
+  handler: storeGrant,
 });
 
 export type RefreshResult =

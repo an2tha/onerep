@@ -3,7 +3,7 @@
 Install the versioned archive from the developer console with npm, pnpm or Bun. The package ships ESM and TypeScript declarations, has no runtime dependencies and uses Fetch and Web Crypto.
 
 ```sh
-npm install https://developers.onerep.life/sdk/onerep-sdk-0.1.0.tgz
+npm install https://developers.onerep.life/sdk/onerep-sdk-0.1.1.tgz
 ```
 
 Register an application in the console. Register the precise callback URL. Choose a public client for mobile or browser applications. A confidential application exchanges codes on its server and keeps its client secret there.

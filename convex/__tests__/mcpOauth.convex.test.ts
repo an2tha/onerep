@@ -377,9 +377,19 @@ describe("the token endpoint", () => {
       client_id: client.client_id,
       client_secret: client.client_secret,
     };
+    const invalid = { ...fields, code_verifier: "x".repeat(64) };
+    expect((await postForm(t, "/oauth/token", invalid)).status).toBe(400);
     const first = await postForm(t, "/oauth/token", fields);
     expect(first.status).toBe(200);
 
+    expect((await postForm(t, "/oauth/token", invalid)).status).toBe(400);
+    expect(
+      (
+        await t.fetch("/v1/me", {
+          headers: { Authorization: "Bearer " + first.body.access_token },
+        })
+      ).status,
+    ).toBe(200);
     const second = await postForm(t, "/oauth/token", fields);
     expect(second.status).toBe(400);
     expect(second.body.error).toBe("invalid_grant");

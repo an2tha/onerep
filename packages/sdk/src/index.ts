@@ -114,10 +114,21 @@ export class OneRepOAuth {
   ): Promise<Tokens> {
     const callback = new URL(callbackUrl);
     const expected = new URL(this.options.redirectUri);
+    const fixedQueryMatches = [...new Set(expected.searchParams.keys())].every(
+      (name) => {
+        const registered = expected.searchParams.getAll(name);
+        const returned = callback.searchParams.getAll(name);
+        return (
+          registered.length === returned.length &&
+          registered.every((value, i) => value === returned[i])
+        );
+      },
+    );
     if (
       callback.protocol !== expected.protocol ||
       callback.host !== expected.host ||
       callback.pathname !== expected.pathname ||
+      !fixedQueryMatches ||
       !transaction.state ||
       callback.searchParams.getAll("state").length !== 1 ||
       callback.searchParams.get("state") !== transaction.state
@@ -163,20 +174,66 @@ export class OneRepOAuth {
 }
 
 type Json = null | boolean | string | number | Json[] | { [key: string]: Json };
-type LibraryRead = "list_routines" | "list_schedules" | "list_saved_meals" | "list_custom_foods" | "list_meal_prep" | "list_fasts" | "list_grocery_lists" | "list_supplements" | "list_trails";
+type LibraryRead =
+  | "list_routines"
+  | "list_schedules"
+  | "list_saved_meals"
+  | "list_custom_foods"
+  | "list_meal_prep"
+  | "list_fasts"
+  | "list_grocery_lists"
+  | "list_supplements"
+  | "list_trails";
 type DataRow = Record<string, Json>;
-interface Results extends Record<LibraryRead, {items: Array<DataRow & {id: string}>; nextCursor: string | null}> {
-  search_exercises: Array<DataRow & {id: string; name: string; category: string; muscle: string}>;
-  list_programmes: {guided: Array<DataRow & {id: string; status: string}>; nutrition: Array<DataRow & {id: string; goal: string}>};
-  list_recipes: {recipes: Array<DataRow & {id: string; servings: number}>; nextCursor: string | null};
-  list_body_measurements: Array<DataRow & {id: string; date: string; weightKg: number | null}>;
-  list_health_workouts: Array<DataRow & {id: string; date: string; durationMinutes: number}>;
-  list_custom_metrics: Array<DataRow & {id: string; title: string}>;
-  list_platform_metrics: Array<DataRow & {key: string; label: string}>;
-  get_health_days: {start: string; end: string; days: Array<DataRow & {date: string}>};
-  get_day: {date: string; workouts: Results["list_workouts"]; waterMl: number; waterEntries: Array<{id:string; amountMl:number}>; nutrition: DataRow; restDay: boolean};
-  get_range: {start: string; end: string; workouts: Results["list_workouts"]; nutrition: Array<DataRow & {date:string}>; restDays: string[]};
-  log_workout: {ok: boolean; date: string; sessionId: string; exercises: number};
+interface Results extends Record<
+  LibraryRead,
+  { items: Array<DataRow & { id: string }>; nextCursor: string | null }
+> {
+  search_exercises: Array<
+    DataRow & { id: string; name: string; category: string; muscle: string }
+  >;
+  list_programmes: {
+    guided: Array<DataRow & { id: string; status: string }>;
+    nutrition: Array<DataRow & { id: string; goal: string }>;
+  };
+  list_recipes: {
+    recipes: Array<DataRow & { id: string; servings: number }>;
+    nextCursor: string | null;
+  };
+  list_body_measurements: Array<
+    DataRow & { id: string; date: string; weightKg: number | null }
+  >;
+  list_health_workouts: Array<
+    DataRow & { id: string; date: string; durationMinutes: number }
+  >;
+  list_custom_metrics: Array<DataRow & { id: string; title: string }>;
+  list_platform_metrics: Array<DataRow & { key: string; label: string }>;
+  get_health_days: {
+    start: string;
+    end: string;
+    days: Array<DataRow & { date: string }>;
+  };
+  get_day: {
+    date: string;
+    workouts: Results["list_workouts"];
+    waterMl: number;
+    waterEntries: Array<{ id: string; amountMl: number }>;
+    nutrition: DataRow;
+    restDay: boolean;
+  };
+  get_range: {
+    start: string;
+    end: string;
+    workouts: Results["list_workouts"];
+    nutrition: Array<DataRow & { date: string }>;
+    restDays: string[];
+  };
+  log_workout: {
+    ok: boolean;
+    date: string;
+    sessionId: string;
+    exercises: number;
+  };
   list_workouts: Array<{
     date: string;
     sessionId: string | null;

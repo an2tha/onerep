@@ -6,7 +6,7 @@ import { operations } from "../../../../packages/sdk/src/operations"
 import { signOutApp } from "../lib/auth-client"
 import "./developer-console.css"
 
-const archive = "/sdk/onerep-sdk-0.1.0.tgz"
+const archive = "/sdk/onerep-sdk-0.1.1.tgz"
 const install = `npm install ${window.location.origin}${archive}`
 
 function Applications() {
@@ -210,7 +210,7 @@ export default function DeveloperConsole() {
             </p>
             <pre>{install}</pre>
             <a href={archive} download>
-              Download SDK v0.1.0
+              Download SDK v0.1.1
             </a>
             <h3>Connect an account</h3>
             <pre>{`import { OneRep, OneRepOAuth } from "@onerep/sdk";

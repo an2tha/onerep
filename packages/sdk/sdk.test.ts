@@ -55,3 +55,22 @@ test("OAuth binds state and PKCE to the callback, preserves server errors", asyn
   ).rejects.toMatchObject({ code: "invalid_grant" });
   expect(sent).toBe(1);
 });
+
+test("callback query parameters must match the registration", async () => {
+  const oauth = new OneRepOAuth({
+    clientId: "test",
+    redirectUri: "https://example.org/callback?tenant=alice",
+  });
+  const { transaction } = await oauth.authorize();
+  for (const query of ["tenant=bob", "tenant=alice&tenant=bob", ""]) {
+    await expect(
+      oauth.exchange(
+        "https://example.org/callback?state=" +
+          transaction.state +
+          "&code=x&" +
+          query,
+        transaction,
+      ),
+    ).rejects.toMatchObject({ code: "invalid_callback" });
+  }
+});

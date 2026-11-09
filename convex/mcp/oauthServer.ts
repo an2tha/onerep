@@ -89,7 +89,9 @@ export const protectedResourceMetadata = httpAction(async (_ctx, request) => {
       authorization_servers: [convexSiteUrl],
       scopes_supported: ["read", "write"],
       bearer_methods_supported: ["header"],
-      resource_documentation: rest ? "https://developers.onerep.life" : "https://onerep.life/mcp",
+      resource_documentation: rest
+        ? "https://developers.onerep.life"
+        : "https://onerep.life/mcp",
     },
     200,
     { "Cache-Control": "public, max-age=3600" },
@@ -404,29 +406,12 @@ export const token = httpAction(async (ctx, request) => {
       );
     }
 
-    const redeemed: RedeemResult = await ctx.runMutation(
-      internal.mcp.oauth.redeemAuthCode,
-      { codeHash: await sha256Hex(code), clientId, redirectUri },
-    );
-    // Tested with `in` rather than the `ok` flag: this project compiles
-    // without strictNullChecks, and a boolean discriminant does not narrow a
-    // union there. Presence of the property does.
-    if ("reason" in redeemed) {
-      return oauthError("invalid_grant", redeemed.reason);
-    }
-
-    if ((await sha256Base64Url(verifier)) !== redeemed.codeChallenge) {
-      return oauthError(
-        "invalid_grant",
-        "The code_verifier does not match the challenge from the authorization request.",
-      );
-    }
-
     return issue(ctx, {
-      userId: redeemed.userId,
       clientId,
       clientName: client.clientName,
-      scopes: redeemed.scopes,
+      codeHash: await sha256Hex(code),
+      redirectUri,
+      challenge: await sha256Base64Url(verifier),
     });
   }
 
@@ -480,28 +465,39 @@ export const token = httpAction(async (ctx, request) => {
 
 async function issue(
   ctx: ActionCtx,
-  args: {
-    userId: string;
-    clientId: string;
-    clientName: string;
-    scopes: ("read" | "write")[];
-    supersedes?: Id<"mcpRefreshTokens">;
-  },
+  args: { clientId: string; clientName: string } & (
+    | { codeHash: string; redirectUri: string; challenge: string }
+    | {
+        userId: string;
+        scopes: ("read" | "write")[];
+        supersedes: Id<"mcpRefreshTokens">;
+      }
+  ),
 ) {
   const accessToken = mintToken();
   const refreshToken = randomSecret(REFRESH_TOKEN_PREFIX);
-
+  const hashes = {
+    accessTokenHash: await sha256Hex(accessToken),
+    accessTokenPrefix: secretPrefix(accessToken, TOKEN_PREFIX),
+    refreshTokenHash: await sha256Hex(refreshToken),
+  };
+  let scopes: ("read" | "write")[];
   try {
-    await ctx.runMutation(internal.mcp.oauth.issueGrant, {
-      userId: args.userId,
-      clientId: args.clientId,
-      clientName: args.clientName,
-      scopes: args.scopes,
-      accessTokenHash: await sha256Hex(accessToken),
-      accessTokenPrefix: secretPrefix(accessToken, TOKEN_PREFIX),
-      refreshTokenHash: await sha256Hex(refreshToken),
-      supersedes: args.supersedes,
-    });
+    if ("codeHash" in args) {
+      const redeemed: RedeemResult = await ctx.runMutation(
+        internal.mcp.oauth.redeemAuthCode,
+        { ...args, ...hashes },
+      );
+      if ("reason" in redeemed)
+        return oauthError("invalid_grant", redeemed.reason);
+      scopes = redeemed.scopes;
+    } else {
+      await ctx.runMutation(internal.mcp.oauth.issueGrant, {
+        ...args,
+        ...hashes,
+      });
+      scopes = args.scopes;
+    }
   } catch (error) {
     if (error instanceof Error && error.message.includes("INVALID_GRANT"))
       return oauthError("invalid_grant", "The grant is no longer active.");
@@ -521,7 +517,7 @@ async function issue(
       token_type: "Bearer",
       expires_in: Math.floor(ACCESS_TOKEN_TTL_MS / 1000),
       refresh_token: refreshToken,
-      scope: args.scopes.join(" "),
+      scope: scopes.join(" "),
     },
     200,
     { "Cache-Control": "no-store" },
