@@ -444,8 +444,13 @@ function Endpoint({ item }: { item: Operation }) {
             {idSource && (
               <p>
                 Replace the sample ID with one returned by{" "}
-                <a href={`?q=${idSource}#reference`}>
-                  <code>{idSource}</code>
+                <a
+                  href={`?q=${idSource}#reference`}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`${idSource} (opens in a new tab)`}
+                >
+                  <code>{idSource}</code> <span aria-hidden="true">↗</span>
                 </a>
                 .
               </p>
