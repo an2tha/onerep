@@ -77,8 +77,8 @@ function CodeBlock({ title, text }: { title: string; text: string }) {
   )
 }
 
-function Applications() {
-  const clients = useQuery(api.mcp.oauth.listClients)
+function Applications({ active }: { active: boolean }) {
+  const clients = useQuery(api.mcp.oauth.listClients, active ? {} : "skip")
   const create = useAction(api.mcp.oauth.createClient)
   const revoke = useMutation(api.mcp.oauth.revokeClient)
   const [registering, setRegistering] = useState(false)
@@ -124,8 +124,11 @@ function Applications() {
       setBusy(false)
     }
   }
+  // Keep one-time credentials in memory until Done, even if the user reads
+  // the SDK guide during registration. Only render them in Applications.
+  if (!active && credentials) return null
   return (
-    <>
+    <div hidden={!active}>
       {credentials ? (
         <section className="dp-panel">
           <h2>Application registered</h2>
@@ -300,7 +303,7 @@ function Applications() {
         </section>
       )}
       {error && <p role="alert">{error}</p>}
-    </>
+    </div>
   )
 }
 
@@ -528,13 +531,12 @@ export default function DeveloperConsole() {
                   : "Explore the REST routes and their SDK operations. OAuth grants support read and write. Deletes require a personal delete key."}
             </p>
           </div>
+          {isAuthenticated && <Applications active={section.id === "applications"} />}
           {section.id === "applications" ? (
             <>
               {isLoading ? (
                 <p role="status">Checking your session…</p>
-              ) : isAuthenticated ? (
-                <Applications />
-              ) : (
+              ) : !isAuthenticated ? (
                 <section className="dp-welcome">
                   <div>
                     <h2>
@@ -552,7 +554,7 @@ export default function DeveloperConsole() {
                   </div>
                   <img src={sculpture} alt="" />
                 </section>
-              )}
+              ) : null}
               <div className="dp-resource-links">
                 <a href="#sdk">
                   <TerminalWindow />
