@@ -1,5 +1,6 @@
 import { tr } from "@repo/ui/i18n"
 import { Capacitor, registerPlugin } from "@capacitor/core"
+import { logDevWarn } from "./utils"
 
 /**
  * The platform health store, behind one interface.
@@ -298,12 +299,17 @@ type HealthPlugin = {
     date: string
     metrics: string[]
   }): Promise<HealthDeleteResult>
-  openHealthSettings?(): Promise<void>
-  openProviderListing?(): Promise<void>
+}
+
+type HealthConnectLinks = {
+  openHealthSettings(): Promise<void>
+  openProviderListing(): Promise<void>
 }
 
 const appleHealth = registerPlugin<HealthPlugin>("AppleHealth")
-const healthConnect = registerPlugin<HealthPlugin>("HealthConnect")
+const healthConnect = registerPlugin<HealthPlugin & HealthConnectLinks>(
+  "HealthConnect"
+)
 
 /** Which store this platform uses, or null on web. */
 export function healthProvider(): HealthProvider | null {
@@ -753,16 +759,33 @@ export function supportsHealthSettingsDeepLink() {
   return healthProvider() === "health_connect"
 }
 
-export async function openHealthSettings() {
+/** Capacitor exposes a callable proxy even when an older Android shell lacks the method. */
+async function openHealthConnectLink(method: keyof HealthConnectLinks) {
   if (!supportsHealthSettingsDeepLink()) return
-  await healthConnect.openHealthSettings?.()
+  try {
+    await healthConnect[method]()
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "UNIMPLEMENTED"
+    ) {
+      logDevWarn(`[onerep.health] HealthConnect.${method} unavailable`, error)
+      return
+    }
+    throw error
+  }
+}
+
+/** Open OneRep's permissions in Health Connect. */
+export function openHealthSettings() {
+  return openHealthConnectLink("openHealthSettings")
 }
 
 /**
  * Android only. Health Connect is a separately-installed app before Android 14,
  * so "not available" is a recoverable state rather than a dead end.
  */
-export async function openHealthProviderListing() {
-  if (healthProvider() !== "health_connect") return
-  await healthConnect.openProviderListing?.()
+export function openHealthProviderListing() {
+  return openHealthConnectLink("openProviderListing")
 }
