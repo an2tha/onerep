@@ -84,6 +84,20 @@
     :root .coach-fab-trigger,
     :root:is(.dark, [data-theme="dark"]) .coach-fab-trigger {
       background-color: var(--background);
+      background-image: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root .coach-fab-trigger,
+    :root:is(.dark, [data-theme="dark"]) .coach-fab-trigger {
+      background-color: var(--background);
+      background-image: none;
+      border-color: color-mix(in srgb, var(--foreground) 45%, transparent);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 

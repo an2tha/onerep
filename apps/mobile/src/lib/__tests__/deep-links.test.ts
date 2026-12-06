@@ -10,6 +10,14 @@ describe("deepLinkToPath", () => {
     expect(deepLinkToPath("onerep:/camera")).toBe("/camera")
   })
 
+  test("hands off to the dated workout logger, coach and progress", () => {
+    expect(deepLinkToPath("onerep://workouts?logPast=2026-11-09")).toBe(
+      "/workouts?logPast=2026-11-09"
+    )
+    expect(deepLinkToPath("onerep://coach")).toBe("/coach")
+    expect(deepLinkToPath("onerep://progress")).toBe("/progress")
+  })
+
   test("preserves the query string the live status actions rely on", () => {
     expect(deepLinkToPath("onerep://workout?slot=2&liveAction=complete")).toBe(
       "/workout/active?slot=2&liveAction=complete"

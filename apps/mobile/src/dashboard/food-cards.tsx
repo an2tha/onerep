@@ -82,7 +82,7 @@ export function CalorieCard({
             </CardTitle>
             {info?.isTrainingDay && (
               <div
-                className="rounded-full px-1.5 py-0.5 text-[8px] font-bold tracking-wider uppercase"
+                className="rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide"
                 style={{ backgroundColor: FOOD_BG, color: FOOD_COLOR }}
               >
                 {tr("Training Day")}
@@ -99,7 +99,7 @@ export function CalorieCard({
         {loading ? (
           <div className="flex flex-col gap-2.5">
             <div className="h-7 w-28 animate-pulse rounded-lg bg-muted/50" />
-            <div className="h-[2px] w-full rounded bg-muted/40" />
+            <div className="h-1.5 w-full rounded-full bg-muted/40" />
           </div>
         ) : (
           <>
@@ -109,7 +109,7 @@ export function CalorieCard({
                 <span className="text-[1.5rem] leading-none font-bold tracking-tight tabular-nums">
                   {fmtKcal(energyDisplay(consumed, energyUnit))}
                 </span>
-                <span className="ml-1 text-[11px] text-muted-foreground/50">
+                <span className="ml-1 text-[12px] font-medium text-muted-foreground">
                   {energyUnit}
                 </span>
               </div>
@@ -118,21 +118,21 @@ export function CalorieCard({
                   className={cn(
                     "text-[1rem] leading-none font-semibold tabular-nums",
                     consumed > target
-                      ? "text-destructive/70"
-                      : "text-muted-foreground/40"
+                      ? "text-destructive"
+                      : "text-muted-foreground"
                   )}
                 >
                   {consumed > target
                     ? tr("+{{value0}}", { value0: fmtKcal(consumed - target) })
                     : fmtKcal(remaining)}
                 </span>
-                <p className="text-[9.5px] text-muted-foreground/35">
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {consumed > target ? tr("over") : tr("left")}
                   {info?.burnedCalories ? (
                     <span
-                      className="ml-1"
+                      className="ml-1 font-medium"
                       style={{
-                        color: `color-mix(in srgb, ${COMPLETE_COLOR} 62%, transparent)`,
+                        color: COMPLETE_COLOR,
                       }}
                     >
                       <Message
@@ -145,19 +145,18 @@ export function CalorieCard({
               </div>
             </div>
 
-            {/* Hairline progress */}
-            <div className="relative mt-2.5 h-[2px] rounded-sm bg-muted/40">
+            {/* Progress track */}
+            <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/10">
               <div
-                className="motion-progress-fill absolute inset-y-0 left-0 rounded-sm"
+                className="motion-progress-fill absolute inset-y-0 left-0 rounded-full"
                 style={{
                   width: barMounted ? `${pct}%` : "0%",
                   backgroundColor:
                     consumed > target ? DANGER_COLOR : "var(--foreground)",
-                  opacity: 0.45,
                 }}
               />
             </div>
-            <p className="mt-1 text-[9.5px] text-muted-foreground/30 tabular-nums">
+            <p className="mt-1.5 text-[11px] text-muted-foreground tabular-nums">
               <Message
                 text={"of {{value0}}  {{value1}} goal"}
                 values={{ value0: fmtKcal(target), value1: sourceLabel }}
@@ -165,7 +164,7 @@ export function CalorieCard({
             </p>
 
             {/* Macro pills row */}
-            <div className="mt-2.5 flex items-center gap-3 border-t border-border/20 pt-2.5">
+            <div className="mt-2.5 flex items-center gap-3 border-t border-[var(--divider)] pt-2.5">
               {[
                 {
                   key: "protein" as const,
@@ -190,20 +189,20 @@ export function CalorieCard({
                 return (
                   <div key={key} className="flex items-baseline gap-1">
                     <span
-                      className="text-[9.5px] font-semibold"
-                      style={{ color: MACRO_COLORS[key], opacity: 0.8 }}
+                      className="text-[11px] font-semibold"
+                      style={{ color: MACRO_COLORS[key] }}
                     >
                       {label}
                     </span>
                     <span
                       className={cn(
-                        "text-[12.5px] font-semibold tabular-nums",
-                        over && "text-destructive/70"
+                        "text-[13px] font-semibold tabular-nums",
+                        over && "text-destructive"
                       )}
                     >
                       {Math.round(val)}
                     </span>
-                    <span className="text-[9.5px] text-muted-foreground/35 tabular-nums">
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
                       <Message text={"/{{value0}}g"} values={{ value0: t }} />
                     </span>
                   </div>
@@ -213,11 +212,11 @@ export function CalorieCard({
               {/* BMR/TDEE toggle — pushed to right */}
               <button
                 onClick={() => setBreakdownOpen((o) => !o)}
-                className="ml-auto flex min-h-10 items-center gap-1 rounded-lg px-2 text-[10px] text-muted-foreground/45 transition-colors active:bg-muted/45 active:text-muted-foreground/70"
+                className="ml-auto flex min-h-11 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium text-muted-foreground transition-colors active:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                 aria-expanded={breakdownOpen}
               >
                 <CaretDown
-                  size={10}
+                  size={11}
                   weight="bold"
                   className={cn(
                     "transition-transform duration-200",
@@ -244,13 +243,13 @@ export function CalorieCard({
                     { abbr: "TDEE", value: tdee, desc: "with activity" },
                   ].map(({ abbr, value, desc }) => (
                     <div key={abbr} className="flex items-baseline gap-1.5">
-                      <span className="text-[9.5px] font-semibold text-muted-foreground/40">
+                      <span className="text-[11px] font-semibold text-muted-foreground">
                         {abbr}
                       </span>
-                      <span className="text-[12.5px] font-semibold tabular-nums">
+                      <span className="text-[13px] font-semibold tabular-nums">
                         {fmtKcal(value)}
                       </span>
-                      <span className="text-[9.5px] text-muted-foreground/30">
+                      <span className="text-[11px] text-muted-foreground">
                         {desc}
                       </span>
                     </div>

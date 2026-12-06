@@ -46,9 +46,10 @@ export function WeekStrip({
         </span>
       </figcaption>
 
-      <div className="flex items-end gap-1.5">
+      <div className="flex items-end gap-2">
         {days.map((day, index) => {
           const ratio = peak > 0 ? day.sets / peak : 0
+          const isPeak = index === peakIndex
           return (
             <div
               key={day.date}
@@ -56,18 +57,18 @@ export function WeekStrip({
             >
               <span
                 className={
-                  index === peakIndex
-                    ? "mb-1 text-[11px] font-semibold tabular-nums"
+                  isPeak
+                    ? "mb-1 text-[11px] font-semibold text-foreground tabular-nums"
                     : "mb-1 text-[11px] text-transparent tabular-nums"
                 }
-                aria-hidden={index === peakIndex ? undefined : true}
+                aria-hidden={isPeak ? undefined : true}
               >
                 {day.sets}
               </span>
 
               {/* The track keeps empty days visible as days, not as gaps. */}
               <div
-                className="relative flex h-[72px] w-full items-end overflow-hidden rounded-[4px] bg-muted/40"
+                className="relative flex h-[76px] w-full items-end overflow-hidden rounded-full bg-foreground/[0.06] p-[2px]"
                 role="img"
                 aria-label={tr("{{value0}}: {{value1}} sets, {{value2}}", {
                   value0: day.label,
@@ -79,8 +80,12 @@ export function WeekStrip({
               >
                 {day.sets > 0 && (
                   <div
-                    className="w-full rounded-[4px] bg-foreground/85"
-                    style={{ height: `${Math.max(6, ratio * 100)}%` }}
+                    className={
+                      isPeak
+                        ? "w-full rounded-full bg-[var(--accent-workout)] transition-[height] duration-300"
+                        : "w-full rounded-full bg-foreground/80 transition-[height] duration-300"
+                    }
+                    style={{ height: `${Math.max(12, ratio * 100)}%` }}
                   />
                 )}
               </div>
@@ -89,11 +94,17 @@ export function WeekStrip({
                 aria-hidden
                 className={
                   day.loggedFood
-                    ? "mt-2 h-[7px] w-[7px] rounded-full bg-foreground/70"
-                    : "mt-2 h-[7px] w-[7px] rounded-full border border-muted-foreground/40"
+                    ? "mt-2 h-[7px] w-[7px] rounded-full bg-[var(--accent-food)]"
+                    : "mt-2 h-[7px] w-[7px] rounded-full border border-muted-foreground/50"
                 }
               />
-              <span className="mt-1.5 text-[11px] text-muted-foreground">
+              <span
+                className={
+                  isPeak
+                    ? "mt-1.5 text-[11px] font-semibold text-foreground"
+                    : "mt-1.5 text-[11px] font-medium text-muted-foreground"
+                }
+              >
                 {day.label}
               </span>
             </div>

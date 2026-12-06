@@ -1,8 +1,12 @@
+import { OneRepError } from "./error.js";
+import { openCoach, type CoachConnection, type CoachReply } from "./coach.js";
+export { OneRepError };
+export type { CoachConnection, CoachReply } from "./coach.js";
 import { operations, type Inputs } from "./operations.js";
 export { operations, type Inputs };
 
 export const productionOrigin = "https://chatty-panda-144.convex.site";
-export type Scope = "read" | "write";
+export type Scope = "read" | "write" | "coach";
 export type Tokens = {
   access_token: string;
   refresh_token: string;
@@ -30,18 +34,6 @@ function originOf(options: Options) {
     throw new Error("OneRep connections require HTTPS or a loopback server.");
   }
   return url.origin;
-}
-
-export class OneRepError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public retryAfter: string | null = null,
-  ) {
-    super(message);
-    this.name = "OneRepError";
-  }
 }
 
 async function readResponse(response: Response) {
@@ -234,6 +226,7 @@ interface Results extends Record<
     sessionId: string;
     exercises: number;
   };
+  coach_chat: CoachReply;
   list_workouts: Array<{
     date: string;
     sessionId: string | null;
@@ -255,6 +248,7 @@ interface Results extends Record<
       readPerHour: number;
       writePerHour: number;
       deletePerHour: number;
+      coachPerHour?: number;
     };
   };
   list_routes: {
@@ -270,6 +264,16 @@ interface Results extends Record<
 
 export class OneRep {
   constructor(private readonly options: Options & { accessToken: string }) {}
+
+  connectCoach(webSocketUrl?: string): Promise<CoachConnection> {
+    if (!webSocketUrl && originOf(this.options) !== productionOrigin) {
+      throw new Error("Provide the WebSocket URL of your OneRep installation.");
+    }
+    return openCoach(
+      this.options.accessToken,
+      webSocketUrl ?? "wss://developers.onerep.life/v1/coach/chat",
+    );
+  }
 
   async call<K extends keyof Inputs>(
     operation: K,

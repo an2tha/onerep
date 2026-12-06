@@ -9,13 +9,22 @@
   border-radius: 50%;
   background: color-mix(
     in srgb,
-    var(--accent-water, #9bdcea) 25%,
-    var(--background)
+    var(--surface-raised) 74%,
+    transparent
   );
-  border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 35%, transparent),
+    0 4px 14px -6px rgb(0 0 0 / 0.18);
   color: var(--foreground);
   font-size: 14px;
   font-weight: 600;
+  transition: transform 160ms var(--motion-ease-out);
+}
+.profile-avatar:active {
+  transform: scale(0.94);
 }
 .profile-avatar img {
   width: 100%;
@@ -42,9 +51,26 @@
   pointer-events: auto;
 }
 .collapsing-page-bar[data-collapsed="true"] {
-  background: color-mix(in srgb, var(--background) 86%, transparent);
-  backdrop-filter: blur(22px);
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
   border-color: var(--border);
+}
+.profile-avatar:focus-visible,
+.page-bar-back:focus-visible,
+.page-bar-leading > :is(button, a):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .collapsing-page-bar[data-collapsed="true"],
+  .page-bar-back,
+  .profile-avatar {
+    background: var(--surface-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
 }
 .page-bar-back {
   display: grid;
@@ -52,8 +78,17 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 35%, transparent),
+    0 4px 14px -6px rgb(0 0 0 / 0.18);
+  transition: transform 160ms var(--motion-ease-out);
+}
+.page-bar-back:active {
+  transform: scale(0.94);
 }
 .page-bar-title {
   font-size: 17px;

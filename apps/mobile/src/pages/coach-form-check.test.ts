@@ -61,7 +61,7 @@ describe("form check from the Coach composer", () => {
   test("sending from the Coach page does not push the route it is already on", () => {
     assert.match(
       POSE_CONFIRM_SOURCE,
-      /window\.location\.pathname !== "\/coach"/
+      /window\.location\.pathname !== "\/coach\/chat"/
     )
   })
 })

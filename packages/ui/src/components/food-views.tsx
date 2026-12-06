@@ -52,7 +52,7 @@ export function FoodMacroStack({
               values={{ value0: formatNutrient(values[index]) }}
             />
           </strong>
-          <span className="mt-1 block text-[10px] text-muted-foreground tabular-nums">
+          <span className="mt-1 block text-[11px] text-muted-foreground tabular-nums">
             <Message
               text={"{{value0}}% of energy"}
               values={{ value0: Math.round((calories[index] / total) * 100) }}

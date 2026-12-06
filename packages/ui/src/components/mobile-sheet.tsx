@@ -194,6 +194,30 @@ export function MobileSheet({
     onDragStart?.()
   }
 
+  // HIG sheets.md: tapping or activating the grabber with VoiceOver/keyboard
+  // cycles through detents when resizable, or dismisses when non-resizable.
+  function handleGrabberClick() {
+    if (!dismissible) return
+    if (snapPoints?.length && snapPoints.length > 1) {
+      const sorted = [...snapPoints].sort((a, b) => a - b)
+      const activeHeight =
+        currentHeight || panelRef.current?.offsetHeight || sorted[0]
+      const currentIdx = sorted.reduce(
+        (bestIdx, pt, idx) =>
+          Math.abs(pt - activeHeight) <
+          Math.abs(sorted[bestIdx] - activeHeight)
+            ? idx
+            : bestIdx,
+        0
+      )
+      const nextIdx = (currentIdx + 1) % sorted.length
+      setSettling(true)
+      setCurrentHeight(sorted[nextIdx])
+      return
+    }
+    dismiss()
+  }
+
   const dragStyle: React.CSSProperties =
     dragging || settling
       ? {
@@ -256,8 +280,9 @@ export function MobileSheet({
           <button
             type="button"
             onPointerDown={handlePointerDown}
+            onClick={handleGrabberClick}
             disabled={!dismissible}
-            className="flex h-11 w-full shrink-0 touch-none items-center justify-center md:hidden"
+            className="flex h-10 w-full shrink-0 touch-none items-center justify-center rounded-t-3xl md:hidden"
             aria-label={tr("Drag down to close or up to expand this panel")}
           >
             <div className={cn("app-sheet-handle", notchClassName)} />

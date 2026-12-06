@@ -1,6 +1,7 @@
 import { activeClient } from "./clientPolicy";
 import { v } from "convex/values";
 import {
+  type QueryCtx,
   action,
   internalMutation,
   internalQuery,
@@ -9,7 +10,7 @@ import {
 } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { getAuthUser, safeGetAuthUser } from "../lib/auth";
-import { claimRateLimit } from "../lib/rateLimits";
+import { claimRateLimit, RATE_LIMITED } from "../lib/rateLimits";
 
 /**
  * Personal access keys for the REST API and the MCP endpoint.
@@ -201,20 +202,53 @@ export const revoke = mutation({
   },
 });
 
+async function activeToken(ctx: Pick<QueryCtx, "db">, tokenHash: string) {
+  const row = await ctx.db
+    .query("mcpTokens")
+    .withIndex("by_tokenHash", (q) => q.eq("tokenHash", tokenHash))
+    .unique();
+
+  if (!row || row.revokedAt !== undefined) return null;
+  // An expired OAuth token is refused here rather than swept by a cron, so
+  // the deadline is real the second it passes and not whenever we next look.
+  if (row.expiresAt !== undefined && row.expiresAt <= Date.now()) return null;
+  if (row.clientId && !(await activeClient(ctx, row.clientId))) return null;
+  return row;
+}
+
+export const COACH_HOURLY_LIMIT = 60;
+type CoachAuthorization = {userId: string} | {error: "unauthorized" | "insufficient_scope" | "rate_limited"};
+export const authorizeCoach = internalMutation({
+  args: { tokenHash: v.string() },
+  handler: async (ctx, { tokenHash }): Promise<CoachAuthorization> => {
+    const row = await activeToken(ctx, tokenHash);
+    if (!row) return { error: "unauthorized" } as const;
+    if (!row.clientId || !row.scopes.includes("coach"))
+      return { error: "insufficient_scope" } as const;
+    try {
+      await claimRateLimit(
+        ctx,
+        row.userId,
+        "developer:coach",
+        COACH_HOURLY_LIMIT,
+        KEY_RATE_LIMITS.windowMs,
+      );
+    } catch (error) {
+      if (error instanceof Error && error.message.includes(RATE_LIMITED))
+        return { error: "rate_limited" } as const;
+      throw error;
+    }
+    await ctx.db.patch(row._id, { lastUsedAt: Date.now() });
+    return { userId: row.userId } as const;
+  },
+});
+
 /** Resolves a presented token hash to its owner. Internal to the HTTP layer. */
 export const resolve = internalQuery({
   args: { tokenHash: v.string() },
   handler: async (ctx, args) => {
-    const row = await ctx.db
-      .query("mcpTokens")
-      .withIndex("by_tokenHash", (q) => q.eq("tokenHash", args.tokenHash))
-      .unique();
-
-    if (!row || row.revokedAt !== undefined) return null;
-    // An expired OAuth token is refused here rather than swept by a cron, so
-    // the deadline is real the second it passes and not whenever we next look.
-    if (row.expiresAt !== undefined && row.expiresAt <= Date.now()) return null;
-    if (row.clientId && !(await activeClient(ctx, row.clientId))) return null;
+    const row = await activeToken(ctx, args.tokenHash);
+    if (!row) return null;
     return {
       id: row._id,
       userId: row.userId,

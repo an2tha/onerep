@@ -177,5 +177,51 @@
     :root:is(.dark, [data-theme="dark"]) {
       --mobile-modal-fill: var(--background);
     }
+
+    :root
+      :is(
+        .app-sheet-panel,
+        .sheet-panel,
+        .mobile-modal-surface,
+        .coach-sheet-surface,
+        .ai-hint-sheet,
+        .moment-layer,
+        [data-slot="tour-content"],
+        [data-slot="dialog-content"],
+        [data-slot="alert-dialog-content"],
+        [data-slot="sheet-content"],
+        [data-slot="drawer-content"]
+      ) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background-image: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root,
+    :root:is(.dark, [data-theme="dark"]) {
+      --mobile-modal-fill: var(--background);
+      --mobile-modal-edge: color-mix(in srgb, var(--foreground) 34%, transparent);
+    }
+
+    :root
+      :is(
+        .app-sheet-panel,
+        .sheet-panel,
+        .mobile-modal-surface,
+        .coach-sheet-surface,
+        .ai-hint-sheet,
+        .moment-layer,
+        [data-slot="tour-content"],
+        [data-slot="dialog-content"],
+        [data-slot="alert-dialog-content"],
+        [data-slot="sheet-content"],
+        [data-slot="drawer-content"]
+      ) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background-image: none;
+    }
   }
 }

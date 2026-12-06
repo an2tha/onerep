@@ -485,6 +485,25 @@ function Endpoint({ item }: { item: Operation }) {
             />
           </section>
 
+          {item.operation === "coach_chat" && <section className="dp-example-section">
+            <h3>WebSocket conversation</h3>
+            <p>Request the <code>coach</code> OAuth scope. Each answered turn spends one credit from the same monthly AI allowance as Coach in OneRep. Third-party apps together can send up to 60 turns per athlete per hour. AI sharing settings apply.</p>
+            <CodeBlock title="coach.mjs" text={`import { OneRep } from "@onerep/sdk";
+
+const api = new OneRep({ accessToken: process.env.ONEREP_ACCESS_TOKEN });
+const chat = await api.connectCoach();
+try {
+  const first = await chat.send("Summarize my latest workout.");
+  console.log(first.reply, first.openui);
+  console.log((await chat.send("What should I focus on next?")).reply);
+} finally {
+  chat.close();
+}`}/>
+            <p>Connect to <code>wss://developers.onerep.life/v1/coach/chat</code>. Send one JSON frame at a time. Each reply echoes the request ID. The socket keeps up to eight recent messages until closed. Responses arrive as completed turns.</p>
+            <CodeBlock title="Client frame" text={JSON.stringify({type:"message",id:"1",accessToken:"YOUR_OAUTH_ACCESS_TOKEN",message:"Summarize my latest workout."},null,2)}/>
+            <CodeBlock title="Reply frame" text={JSON.stringify({type:"reply",id:"1",...referenceExamples.coach_chat.response as object},null,2)}/>
+            <p>Error frames carry <code>type: "error"</code>, <code>id</code>, <code>status</code>, <code>code</code>, <code>message</code> and <code>retryAfter</code>. A 429 with <code>rate_limited</code> includes seconds to wait. <code>quota_exhausted</code> means the monthly allowance is spent. The SDK rejects the turn with <code>OneRepError</code>.</p>
+          </section>}
           <section
             className="dp-example-section dp-example-response"
             aria-label="Response example"
@@ -581,6 +600,7 @@ function Reference() {
           <option value="read">Read</option>
           <option value="write">Write</option>
           <option value="delete">Delete</option>
+            <option value="coach">Coach chat</option>
         </select>
       </div>
       <p className="dp-count" role="status">
@@ -689,7 +709,7 @@ export default function DeveloperConsole() {
                 ? "Manage the apps that connect to OneRep accounts."
                 : section.id === "sdk"
                   ? "Connect your first account with JavaScript or TypeScript."
-                  : "Explore the REST routes and their SDK operations. OAuth grants support read and write. Deletes require a personal delete key."}
+                  : "Explore the REST routes and their SDK operations. OAuth grants support read, write, and Coach chat. Deletes require a personal delete key."}
             </p>
           </div>
           {isAuthenticated && (

@@ -2144,10 +2144,10 @@ html[data-route-motion="replace"]::view-transition-new(app-route) {
   }
 
   .native-large-title {
-    font-size: 2rem;
-    line-height: 1.08;
+    font-size: 2.125rem;
+    line-height: 1.12;
     font-weight: 740;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.032em;
   }
 
   .native-title {
@@ -2166,8 +2166,8 @@ html[data-route-motion="replace"]::view-transition-new(app-route) {
 
   .native-body,
   .native-row-title {
-    font-size: 0.9375rem;
-    line-height: 1.35;
+    font-size: 1rem;
+    line-height: 1.375;
     font-weight: 540;
   }
 
@@ -2186,9 +2186,10 @@ html[data-route-motion="replace"]::view-transition-new(app-route) {
 
   .native-group {
     overflow: clip;
-    border-top: 1px solid var(--divider);
-    border-bottom: 1px solid var(--divider);
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
     background: var(--surface-panel);
+    box-shadow: var(--shadow-surface);
   }
 
   .native-list-row {
@@ -2279,17 +2280,21 @@ html[data-route-motion="replace"]::view-transition-new(app-route) {
 
   .native-primary-button {
     display: inline-flex;
-    min-height: 2.75rem;
+    min-height: 3rem;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 0.7rem;
+    border-radius: 9999px;
     background: var(--foreground);
-    padding-inline: 1rem;
+    padding-inline: 1.25rem;
     font-size: 0.9375rem;
     line-height: 1.2;
-    font-weight: 670;
+    font-weight: 660;
+    letter-spacing: -0.01em;
     color: var(--background);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, white 18%, transparent),
+      0 6px 18px -10px rgb(0 0 0 / 0.35);
   }
 
   /* Applied to the base class rather than via `motion-tactile` in TSX: most
@@ -2313,17 +2318,18 @@ html[data-route-motion="replace"]::view-transition-new(app-route) {
 
   .native-secondary-button {
     display: inline-flex;
-    min-height: 2.75rem;
+    min-height: 3rem;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 0.7rem;
+    border-radius: 9999px;
     border: 1px solid var(--border);
-    background: transparent;
-    padding-inline: 1rem;
+    background: var(--surface-panel);
+    padding-inline: 1.25rem;
     font-size: 0.9375rem;
     line-height: 1.2;
     font-weight: 620;
+    letter-spacing: -0.01em;
     color: var(--foreground);
   }
 
@@ -2367,6 +2373,15 @@ html[data-route-motion="replace"]::view-transition-new(app-route) {
   .native-toolbar-button:active {
     background: var(--surface-pressed);
     transform: scale(0.92);
+  }
+
+  .native-primary-button:focus-visible,
+  .native-secondary-button:focus-visible,
+  .native-toolbar-button:focus-visible,
+  button.native-list-row:focus-visible,
+  a.native-list-row:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
   }
 
   .native-field {
@@ -2571,9 +2586,68 @@ html[data-route-motion="replace"]::view-transition-new(app-route) {
    ends up matching one of these three, so the bar slides out of the way on its
    own instead of every caller remembering to ask. */
 .app-route-chrome {
+  background-color: color-mix(in srgb, var(--surface-raised) 76%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.55);
+  backdrop-filter: blur(28px) saturate(1.55);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 42%, transparent),
+    0 12px 32px -12px rgb(0 0 0 / 0.22);
   transition:
     opacity var(--motion-fast) var(--motion-ease-standard),
     transform var(--motion-fast) var(--motion-ease-standard);
+}
+
+.dark .app-route-chrome {
+  background-color: color-mix(in srgb, var(--surface-panel) 78%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 14%, transparent),
+    0 14px 36px -12px rgb(0 0 0 / 0.52);
+}
+
+@media (max-width: 1023px) {
+  .app-route-chrome {
+    inset-inline: 0.75rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+    border: 1px solid color-mix(in srgb, var(--foreground) 11%, transparent);
+    border-radius: 2rem;
+    padding-bottom: 0;
+  }
+
+  .app-route-chrome nav {
+    height: 4rem;
+    padding: 0.25rem;
+    gap: 0.125rem;
+  }
+
+  .app-route-chrome nav > button {
+    border-radius: 1.5rem;
+    transition:
+      background-color var(--motion-fast) var(--motion-ease-standard),
+      color var(--motion-fast) var(--motion-ease-standard),
+      transform var(--motion-fast) var(--motion-ease-out);
+  }
+
+  .app-route-chrome nav > button[aria-current="page"] {
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+  }
+
+  .dark .app-route-chrome nav > button[aria-current="page"] {
+    background-color: color-mix(in srgb, white 11%, transparent);
+  }
+
+  .app-route-chrome nav > button:active {
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app-route-chrome,
+  .dark .app-route-chrome {
+    background-color: var(--surface-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 6px 20px -10px rgb(0 0 0 / 0.25);
+  }
 }
 
 body:has(.sheet-overlay, .app-sheet-panel, [aria-modal="true"])
@@ -2606,7 +2680,6 @@ body:has(.sheet-overlay, .app-sheet-panel, [aria-modal="true"])
 @keyframes weight-selector-overlay-in {
   from {
     opacity: 0;
-    backdrop-filter: blur(0);
   }
   to {
     opacity: 1;
@@ -3243,15 +3316,16 @@ body:has(.sheet-overlay, .app-sheet-panel, [aria-modal="true"])
   }
 
   .ledger-time {
-    color: color-mix(in srgb, var(--muted-foreground) 72%, transparent);
-    font-size: 0.68rem;
-    font-weight: 780;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   .ledger-kind {
-    color: color-mix(in srgb, var(--muted-foreground) 64%, transparent);
-    font-size: 0.58rem;
-    font-weight: 820;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 760;
     text-transform: uppercase;
   }
 
@@ -3506,25 +3580,32 @@ body:has(.sheet-overlay, .app-sheet-panel, [aria-modal="true"])
   .app-segmented {
     display: grid;
     gap: 0.25rem;
-    border: 1px solid var(--divider);
-    border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--surface-subtle) 68%, transparent);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
     padding: 0.25rem;
   }
 
   .app-segmented-button {
     min-height: var(--touch-target-compact);
-    border-radius: calc(var(--radius-control) - 2px);
-    padding-inline: 0.625rem;
-    font-size: 0.75rem;
-    font-weight: 720;
-    color: color-mix(in srgb, var(--muted-foreground) 82%, transparent);
+    border-radius: 9999px;
+    padding-inline: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 640;
+    color: var(--muted-foreground);
+  }
+
+  .app-segmented-button:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: -2px;
   }
 
   .app-segmented-button[data-active="true"] {
-    background: var(--surface-panel);
+    background: var(--surface-raised);
     color: var(--foreground);
-    box-shadow: var(--shadow-surface);
+    box-shadow:
+      0 2px 8px -2px rgb(0 0 0 / 0.14),
+      0 1px 2px rgb(0 0 0 / 0.08);
   }
 
   /* Sliding variant: one pill carries the selection and travels between
@@ -3543,9 +3624,11 @@ body:has(.sheet-overlay, .app-sheet-panel, [aria-modal="true"])
     bottom: 0.25rem;
     left: 0.25rem;
     width: calc((100% - 1.5rem) / 5);
-    border-radius: calc(var(--radius-control) - 2px);
-    background: var(--surface-panel);
-    box-shadow: var(--shadow-surface);
+    border-radius: 9999px;
+    background: var(--surface-raised);
+    box-shadow:
+      0 2px 8px -2px rgb(0 0 0 / 0.14),
+      0 1px 2px rgb(0 0 0 / 0.08);
     transform: translate3d(calc(var(--seg-index, 0) * (100% + 0.25rem)), 0, 0);
     transition: transform 340ms var(--motion-ease-out);
   }
@@ -3569,23 +3652,24 @@ body:has(.sheet-overlay, .app-sheet-panel, [aria-modal="true"])
 
   .app-data-chip {
     display: inline-flex;
-    min-height: 1.65rem;
+    min-height: 1.75rem;
     align-items: center;
     gap: 0.35rem;
-    border: 1px solid var(--divider);
-    border-radius: var(--radius-control);
-    padding-inline: 0.625rem;
-    font-size: 0.68rem;
-    font-weight: 760;
-    color: color-mix(in srgb, var(--muted-foreground) 82%, transparent);
-    background: color-mix(in srgb, var(--surface-panel) 76%, transparent);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    padding-inline: 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 640;
+    color: var(--muted-foreground);
+    background: var(--surface-panel);
   }
 
   .app-sheet-handle {
-    width: 2rem;
-    height: 0.25rem;
+    width: 2.25rem;
+    height: 0.3125rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--foreground) 14%, transparent);
+    background: color-mix(in srgb, var(--foreground) 24%, transparent);
+    transition: background-color var(--motion-fast) var(--motion-ease-standard);
   }
 
   .mobile-control {
@@ -5214,29 +5298,27 @@ body:has(.sheet-overlay, .app-sheet-panel, [aria-modal="true"])
   animation-delay: 180ms;
 }
 
-/* ── Progress glass (mobile only) ──────────────────────────────────────────
-   Frosted matte-glass treatment for the Progress page on phones: chart cards,
-   the guidance panel, and the related-history group go translucent with
-   backdrop blur, mirroring the routine cards. (The active segmented pill has
-   its own frosted rule with the pill styles below.) Scoped to
-   `.progress-page` so other pages keep their surfaces, and wrapped in
-   max-width so desktop keeps the solid design. */
+/* ── Progress surfaces & functional controls (mobile) ──────────────────────
+   Apple HIG Liquid Glass two-layer discipline:
+   - Content layer (chart cards, grouped lists, guidance panel) stays on opaque
+     semantic surfaces (`var(--surface-panel)`) for crisp legibility and scroll
+     performance.
+   - Functional layer (active segmented control pill) uses Liquid Glass with
+     opaque fallbacks for Reduce Transparency and Increase Contrast. */
 @media (max-width: 767px) {
   .progress-page .app-surface {
-    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
-    background: color-mix(in srgb, var(--surface-panel) 55%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+    border: 1px solid var(--border);
+    background: var(--surface-panel);
+    box-shadow: var(--shadow-surface);
   }
 
   .progress-page .app-segmented-button[data-active="true"] {
     border: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
     background: color-mix(in srgb, var(--surface-panel) 85%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
     box-shadow:
-      0 10px 36px rgba(0, 0, 0, 0.22),
+      0 10px 36px rgba(0, 0, 0, 0.16),
       inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
 
@@ -5253,29 +5335,34 @@ body:has(.sheet-overlay, .app-sheet-panel, [aria-modal="true"])
   .progress-page .app-segmented-pill {
     border: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
     background: color-mix(in srgb, var(--surface-panel) 85%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
     box-shadow:
-      0 10px 36px rgba(0, 0, 0, 0.22),
+      0 10px 36px rgba(0, 0, 0, 0.16),
       inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
 
   .progress-page .native-group {
-    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+    border: 1px solid var(--border);
     border-radius: 20px;
-    background: color-mix(in srgb, var(--surface-panel) 55%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+    background: var(--surface-panel);
+    box-shadow: var(--shadow-surface);
   }
 
   .progress-page .progress-interpretation {
-    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+    border: 1px solid var(--border);
     border-radius: 20px;
-    background: color-mix(in srgb, var(--surface-panel) 55%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+    background: var(--surface-panel);
+    box-shadow: var(--shadow-surface);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .progress-page .app-segmented-button[data-active="true"],
+    .progress-page .app-segmented-pill {
+      background: var(--surface-raised);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 }
 

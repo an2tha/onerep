@@ -16,9 +16,13 @@ import { api } from "../../../../convex/_generated/api"
  * the grant belongs to.
  */
 
-type Scope = "read" | "write"
+type Scope = "read" | "write" | "coach"
 
 const SCOPE_COPY: Record<Scope, { title: string; detail: string }> = {
+  coach: {
+    title: tr("Chat with Coach"),
+    detail: tr("Ask Coach about your personal training and health data, receive its replies, and spend your AI allowance."),
+  },
   read: {
     title: tr("Read your log"),
     detail: tr(
@@ -34,7 +38,7 @@ const SCOPE_COPY: Record<Scope, { title: string; detail: string }> = {
 }
 
 function isScope(value: string): value is Scope {
-  return value === "read" || value === "write"
+  return value === "read" || value === "write" || value === "coach"
 }
 
 export default function OAuthConsent() {

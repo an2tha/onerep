@@ -124,7 +124,7 @@ export function FormCoachPoseConfirm() {
       clearFormCoachDraft()
       // Filmed from the coach's own composer there is nowhere to go, and
       // pushing the route we are already on only costs the user a back press.
-      if (window.location.pathname !== "/coach") navigate("/coach")
+      if (window.location.pathname !== "/coach/chat") navigate("/coach/chat")
     } catch (error) {
       // Keep the draft so a failed send does not cost the user their angles.
       logDevError("Form coach submission failed", error)

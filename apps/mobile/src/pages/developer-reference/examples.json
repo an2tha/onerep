@@ -445,6 +445,11 @@
           "method": "GET",
           "path": "/v1/health/metrics",
           "summary": "The Apple Health and Health Connect catalogue a custom metric can bind to. Optional ?group= and ?all=true."
+        },
+        {
+          "method": "POST",
+          "path": "/v1/coach/chat",
+          "summary": "Ask Coach a question using the athlete’s AI allowance. Returns a reply and optional OpenUI content."
         }
       ]
     }
@@ -456,9 +461,11 @@
       "subject": "34502a6872bd6286b13629a17d79de57bd6fe510238586089760141c5b508d4c",
       "scopes": [
         "read",
-        "write"
+        "write",
+        "coach"
       ],
       "limits": {
+        "coachPerHour": 60,
         "readPerHour": 600,
         "writePerHour": 60,
         "deletePerHour": 30
@@ -610,6 +617,19 @@
       }
     ]
   },
+  "coach_chat": {
+    "input": {
+      "message": "Summarize my latest workout."
+    },
+    "path": "/v1/coach/chat",
+    "body": {
+      "message": "Summarize my latest workout."
+    },
+    "response": {
+      "reply": "You logged a 35-minute strength workout with squats.",
+      "openui": ""
+    }
+  },
   "log_weight": {
     "input": {
       "date": "2026-05-18",
@@ -660,7 +680,7 @@
         "chestCm": null,
         "date": "2026-05-18",
         "hipsCm": null,
-        "id": "0000000000010024bodyMeasurements",
+        "id": "0000000000010026bodyMeasurements",
         "leanBodyMassKg": null,
         "neckCm": null,
         "notes": null,
@@ -846,7 +866,7 @@
     },
     "response": {
       "externalId": "lake-walk-0518",
-      "id": "000000000000010031healthWorkouts",
+      "id": "000000000000010033healthWorkouts",
       "ok": true,
       "updated": false
     }
@@ -865,7 +885,7 @@
         "date": "2026-05-18",
         "durationMinutes": 30,
         "externalId": "lake-walk-0518",
-        "id": "000000000000010031healthWorkouts",
+        "id": "000000000000010033healthWorkouts",
         "linkedSessionId": null,
         "maxHeartRateBpm": null,
         "provider": "api",
@@ -952,7 +972,7 @@
     "response": {
       "ok": true,
       "recipe": {
-        "id": "0000000000000000000010033recipes",
+        "id": "0000000000000000000010035recipes",
         "ingredients": [
           {
             "caloriesPer100": 375,
@@ -990,7 +1010,7 @@
       "nextCursor": null,
       "recipes": [
         {
-          "id": "0000000000000000000010033recipes",
+          "id": "0000000000000000000010035recipes",
           "ingredients": [
             {
               "caloriesPer100": 375,
@@ -1022,17 +1042,17 @@
   },
   "update_recipe": {
     "input": {
-      "id": "0000000000000000000010033recipes",
+      "id": "0000000000000000000010035recipes",
       "name": "Morning oats"
     },
-    "path": "/v1/recipes/0000000000000000000010033recipes",
+    "path": "/v1/recipes/0000000000000000000010035recipes",
     "body": {
       "name": "Morning oats"
     },
     "response": {
       "ok": true,
       "recipe": {
-        "id": "0000000000000000000010033recipes",
+        "id": "0000000000000000000010035recipes",
         "ingredients": [
           {
             "caloriesPer100": 375,
@@ -1080,7 +1100,7 @@
     "response": {
       "accent": "progress",
       "description": "",
-      "id": "00000010036customProgressMetrics",
+      "id": "00000010038customProgressMetrics",
       "kind": "number",
       "ok": true,
       "step": 1,
@@ -1091,17 +1111,17 @@
   },
   "update_custom_metric": {
     "input": {
-      "metricId": "00000010036customProgressMetrics",
+      "metricId": "00000010038customProgressMetrics",
       "target": 15
     },
-    "path": "/v1/custom-metrics/00000010036customProgressMetrics",
+    "path": "/v1/custom-metrics/00000010038customProgressMetrics",
     "body": {
       "target": 15
     },
     "response": {
       "accent": "progress",
       "description": "",
-      "id": "00000010036customProgressMetrics",
+      "id": "00000010038customProgressMetrics",
       "kind": "number",
       "ok": true,
       "step": 1,
@@ -1113,11 +1133,11 @@
   },
   "set_custom_metric_value": {
     "input": {
-      "metricId": "00000010036customProgressMetrics",
+      "metricId": "00000010038customProgressMetrics",
       "date": "2026-05-18",
       "value": 12
     },
-    "path": "/v1/custom-metrics/00000010036customProgressMetrics/values",
+    "path": "/v1/custom-metrics/00000010038customProgressMetrics/values",
     "body": {
       "date": "2026-05-18",
       "value": 12
@@ -1148,7 +1168,7 @@
         ],
         "healthMetricKey": null,
         "healthMetricLabel": null,
-        "id": "00000010036customProgressMetrics",
+        "id": "00000010038customProgressMetrics",
         "kind": "number",
         "step": 1,
         "tab": "training",
@@ -1336,19 +1356,19 @@
   },
   "delete_recipe": {
     "input": {
-      "id": "0000000000000000000010033recipes"
+      "id": "0000000000000000000010035recipes"
     },
-    "path": "/v1/recipes/0000000000000000000010033recipes",
+    "path": "/v1/recipes/0000000000000000000010035recipes",
     "response": {
-      "id": "0000000000000000000010033recipes",
+      "id": "0000000000000000000010035recipes",
       "ok": true
     }
   },
   "delete_custom_metric": {
     "input": {
-      "metricId": "00000010036customProgressMetrics"
+      "metricId": "00000010038customProgressMetrics"
     },
-    "path": "/v1/custom-metrics/00000010036customProgressMetrics",
+    "path": "/v1/custom-metrics/00000010038customProgressMetrics",
     "response": {
       "deleted": "Mobility",
       "entries": 1,
@@ -1358,12 +1378,12 @@
   },
   "delete_body_measurement": {
     "input": {
-      "id": "0000000000010024bodyMeasurements"
+      "id": "0000000000010026bodyMeasurements"
     },
-    "path": "/v1/measurements/0000000000010024bodyMeasurements",
+    "path": "/v1/measurements/0000000000010026bodyMeasurements",
     "response": {
       "date": "2026-05-18",
-      "id": "0000000000010024bodyMeasurements",
+      "id": "0000000000010026bodyMeasurements",
       "ok": true
     }
   },
@@ -1432,12 +1452,12 @@
   },
   "delete_health_workout": {
     "input": {
-      "id": "000000000000010031healthWorkouts"
+      "id": "000000000000010033healthWorkouts"
     },
-    "path": "/v1/health/workouts/000000000000010031healthWorkouts",
+    "path": "/v1/health/workouts/000000000000010033healthWorkouts",
     "response": {
       "date": "2026-05-18",
-      "id": "000000000000010031healthWorkouts",
+      "id": "000000000000010033healthWorkouts",
       "ok": true
     }
   }

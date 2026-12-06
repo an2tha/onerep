@@ -26,8 +26,12 @@ import { randomSecret, sha256Hex } from "./tokens";
  * underneath, and the consent action the app calls when the user clicks allow.
  */
 
-const scopeValidator = v.union(v.literal("read"), v.literal("write"));
-export type Scope = "read" | "write";
+const scopeValidator = v.union(
+  v.literal("read"),
+  v.literal("write"),
+  v.literal("coach"),
+);
+export type Scope = "read" | "write" | "coach";
 
 export const CLIENT_ID_PREFIX = "onerep_client_";
 export const CLIENT_SECRET_PREFIX = "onerep_cs_";
@@ -56,7 +60,7 @@ export function parseScopes(raw: string | null | undefined): Scope[] | null {
   const requested = raw.trim().split(/\s+/);
   const allowed: Scope[] = [];
   for (const scope of requested) {
-    if (scope !== "read" && scope !== "write") return null;
+    if (scope !== "read" && scope !== "write" && scope !== "coach") return null;
     if (!allowed.includes(scope)) allowed.push(scope);
   }
   return allowed.length > 0 ? allowed : ["read"];

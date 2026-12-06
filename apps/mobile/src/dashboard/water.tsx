@@ -268,16 +268,16 @@ export function WaterSmall({
     <Card className="dashboard-tile h-full">
       <div className="flex h-full flex-col justify-between px-3.5 py-3">
         <div className="flex items-start justify-between">
-          <p className="text-[10px] font-semibold text-muted-foreground/50">
+          <p className="text-[12px] font-semibold text-muted-foreground">
             {tr("Water")}
           </p>
-          <p className="text-[9px] text-muted-foreground/30 tabular-nums">
+          <p className="text-[11px] font-medium text-muted-foreground tabular-nums">
             {filledCount}/{WATER_GLASS_COUNT}
           </p>
         </div>
         <div>
           <div
-            className="grid grid-cols-4 gap-1"
+            className="grid grid-cols-4 gap-1.5"
             onPointerLeave={() => setHoveredGlass(null)}
           >
             {Array.from({ length: WATER_GLASS_COUNT }, (_, i) => {
@@ -292,8 +292,8 @@ export function WaterSmall({
                   onFocus={() => setHoveredGlass(i)}
                   onBlur={() => setHoveredGlass(null)}
                   className={cn(
-                    "flex h-6 items-center justify-center rounded transition-all active:scale-[0.985] disabled:opacity-40",
-                    previewFilled ? "" : "bg-muted/25 active:bg-muted/50"
+                    "flex min-h-9 items-center justify-center rounded-lg transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground disabled:opacity-40",
+                    previewFilled ? "" : "bg-muted/45 active:bg-muted/70"
                   )}
                   style={
                     previewFilled
@@ -311,18 +311,18 @@ export function WaterSmall({
                   }
                 >
                   <PintGlass
-                    size={11}
+                    size={13}
                     weight={previewFilled ? "fill" : "regular"}
                     style={{ color: previewFilled ? WATER_COLOR : undefined }}
                     className={
-                      previewFilled ? undefined : "text-muted-foreground/20"
+                      previewFilled ? undefined : "text-muted-foreground/65"
                     }
                   />
                 </button>
               )
             })}
           </div>
-          <p className="mt-1.5 text-[9px] text-muted-foreground/30 tabular-nums">
+          <p className="mt-2 text-[11px] font-medium text-muted-foreground tabular-nums">
             {fmtWater(totalMl)} / {fmtWater(goalMl)}
           </p>
         </div>

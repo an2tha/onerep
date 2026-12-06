@@ -54,10 +54,10 @@ export function SettingsChoiceRow({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-start gap-3 rounded-[0.8rem] border p-4 text-left transition-colors disabled:opacity-50",
+        "flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-50",
         selected
-          ? "border-foreground bg-[var(--surface-raised)]"
-          : "border-border hover:border-foreground/40"
+          ? "border-foreground/85 bg-[var(--surface-raised)] shadow-[0_6px_20px_-14px_rgb(0_0_0/0.28)]"
+          : "border-border bg-[var(--surface-panel)] hover:border-foreground/35"
       )}
     >
       <span className="mt-0.5 shrink-0 text-foreground">
@@ -107,14 +107,14 @@ export function CompactSwitch({
   const track = (
     <span
       className={cn(
-        "pointer-events-none relative block h-8 w-[3.25rem] rounded-full transition-colors",
-        checked ? "bg-foreground" : "bg-muted",
+        "pointer-events-none relative block h-8 w-[3.25rem] rounded-full transition-colors duration-200",
+        checked ? "bg-[var(--status-success)]" : "bg-muted",
         disabled && "opacity-40"
       )}
     >
       <span
         className={cn(
-          "absolute top-1 block size-6 rounded-full bg-background shadow-sm transition-transform",
+          "absolute top-1 block size-6 rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.24)] transition-transform duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1)]",
           checked ? "translate-x-6" : "translate-x-1"
         )}
       />
@@ -153,8 +153,8 @@ export function CompactSwitch({
         aria-label={label}
         disabled={disabled}
         className={cn(
-          "h-11 w-14 cursor-pointer appearance-none rounded-full border-x-2 border-y-[6px] border-transparent bg-clip-padding transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed",
-          checked ? "bg-foreground" : "bg-muted",
+          "h-11 w-14 cursor-pointer appearance-none rounded-full border-x-2 border-y-[6px] border-transparent bg-clip-padding transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed",
+          checked ? "bg-[var(--status-success)]" : "bg-muted",
           disabled && "opacity-40"
         )}
         onChange={(event) => {
@@ -165,7 +165,7 @@ export function CompactSwitch({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-2.5 left-1.5 size-6 rounded-full bg-background shadow-sm transition-transform",
+          "pointer-events-none absolute top-2.5 left-1.5 size-6 rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.24)] transition-transform duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1)]",
           checked && "translate-x-6",
           disabled && "opacity-40"
         )}
@@ -255,7 +255,7 @@ export function NumberStepper({
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="inline-flex items-center overflow-hidden rounded-full border border-border bg-[var(--surface-raised)] shadow-[0_1px_2px_rgb(0_0_0/0.05)]">
       <button
         type="button"
         onClick={() => change(value - step)}
@@ -263,10 +263,11 @@ export function NumberStepper({
         aria-label={
           label ? tr("Decrease {{value0}}", { value0: label }) : tr("Decrease")
         }
-        className="flex size-11 items-center justify-center rounded-[0.65rem] bg-muted text-foreground transition-colors active:bg-[var(--surface-pressed)] disabled:pointer-events-none disabled:opacity-25"
+        className="flex size-11 items-center justify-center text-foreground transition-colors active:bg-[var(--surface-pressed)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground disabled:pointer-events-none disabled:opacity-25"
       >
-        <Minus size={13} weight="bold" />
+        <Minus size={14} weight="bold" />
       </button>
+      <span className="h-5 w-px bg-[var(--divider)]" aria-hidden />
       {!editing ? (
         <button
           type="button"
@@ -286,19 +287,19 @@ export function NumberStepper({
                 })
               : tr("Edit value {{value0}}", { value0: value })
           }
-          className="relative flex min-h-11 min-w-[68px] flex-col items-center justify-center rounded-[0.65rem] bg-muted px-2 transition-colors"
+          className="relative flex min-h-11 min-w-[68px] flex-col items-center justify-center px-2.5 transition-colors active:bg-[var(--surface-pressed)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
         >
-          <span className="text-[14px] leading-none font-semibold tabular-nums">
+          <span className="text-[15px] leading-none font-semibold tabular-nums">
             {value}
           </span>
           {suffix && (
-            <span className="mt-0.5 text-[13px] font-medium text-muted-foreground">
+            <span className="mt-0.5 text-[12px] font-medium text-muted-foreground">
               {suffix}
             </span>
           )}
         </button>
       ) : (
-        <div className="flex min-h-11 min-w-[68px] flex-col items-center justify-center rounded-[0.65rem] bg-muted px-2 ring-1 ring-foreground/35">
+        <div className="flex min-h-11 min-w-[68px] flex-col items-center justify-center bg-muted/60 px-2.5 ring-1 ring-inset ring-foreground/35">
           <input
             ref={inputRef}
             type="text"
@@ -315,15 +316,16 @@ export function NumberStepper({
               }
             }}
             aria-label={label || tr("Value")}
-            className="w-12 bg-transparent text-center text-[14px] leading-none font-semibold tabular-nums focus:outline-none"
+            className="w-12 bg-transparent text-center text-[15px] leading-none font-semibold tabular-nums focus:outline-none"
           />
           {suffix && (
-            <span className="mt-0.5 text-[13px] font-medium text-muted-foreground">
+            <span className="mt-0.5 text-[12px] font-medium text-muted-foreground">
               {suffix}
             </span>
           )}
         </div>
       )}
+      <span className="h-5 w-px bg-[var(--divider)]" aria-hidden />
       <button
         type="button"
         onClick={() => change(value + step)}
@@ -331,9 +333,9 @@ export function NumberStepper({
         aria-label={
           label ? tr("Increase {{value0}}", { value0: label }) : tr("Increase")
         }
-        className="flex size-11 items-center justify-center rounded-[0.65rem] bg-muted text-foreground transition-colors active:bg-[var(--surface-pressed)] disabled:pointer-events-none disabled:opacity-25"
+        className="flex size-11 items-center justify-center text-foreground transition-colors active:bg-[var(--surface-pressed)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground disabled:pointer-events-none disabled:opacity-25"
       >
-        <Plus size={13} weight="bold" />
+        <Plus size={14} weight="bold" />
       </button>
     </div>
   )

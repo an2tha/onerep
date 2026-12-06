@@ -70,6 +70,9 @@ export default function CoachCenter({
   const [panel, setPanel] = useState<
     "checkin" | "goals" | "progress" | "saved" | "explore" | null
   >(null)
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("panel") === "checkin") setPanel("checkin")
+  }, [location.search])
   const panelRef = useRef<HTMLElement>(null)
   const panelTrigger = useRef<HTMLElement | null>(null)
   function openPanel(next: NonNullable<typeof panel>) {

@@ -122,36 +122,36 @@ export function CoachDashboardWidgets({
           <article
             key={widget._id}
             className={cn(
-              "group relative min-h-28 border border-l-2 border-border bg-card px-3.5 py-3",
+              "group relative min-h-28 rounded-2xl border border-l-2 border-border bg-card px-4 py-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]",
               accentClasses[widget.accent]
             )}
           >
             <button
               type="button"
               onClick={() => onRemove(widget._id)}
-              className="absolute top-1.5 right-1.5 grid size-8 place-items-center text-muted-foreground/45 opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+              className="absolute top-1 right-1 grid size-11 place-items-center rounded-full text-muted-foreground opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground md:opacity-0 md:group-hover:opacity-100"
               aria-label={tr("Remove {{value0}} from dashboard", {
                 value0: widget.title,
               })}
             >
-              <X size={12} weight="bold" />
+              <X size={14} weight="bold" />
             </button>
 
-            <div className="pr-7">
-              <p className="truncate text-[9px] font-bold tracking-[0.11em] text-muted-foreground/55 uppercase">
+            <div className="pr-9">
+              <p className="truncate text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                 {widget.title}
               </p>
             </div>
 
             {widget.kind === "counter" ? (
-              <div className="mt-2 flex items-center justify-between gap-3">
+              <div className="mt-2.5 flex items-center justify-between gap-3">
                 <p className="text-[23px] leading-none font-bold tabular-nums">
                   {compactNumber(current)}
-                  <span className="ml-1 text-[9px] font-semibold text-muted-foreground">
+                  <span className="ml-1 text-[11px] font-semibold text-muted-foreground">
                     {widget.unit}
                   </span>
                 </p>
-                <div className="flex border border-border/60">
+                <div className="flex overflow-hidden rounded-full border border-border bg-[var(--surface-raised)]">
                   <button
                     type="button"
                     disabled={current <= 0}
@@ -161,7 +161,7 @@ export function CoachDashboardWidgets({
                         Math.max(0, current - widget.metricStep)
                       )
                     }
-                    className="motion-tactile grid size-8 place-items-center disabled:opacity-25"
+                    className="motion-tactile grid size-10 place-items-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground disabled:opacity-25"
                     aria-label={tr(
                       "Subtract {{value0}} {{value1}} from {{value2}}",
                       {
@@ -171,7 +171,7 @@ export function CoachDashboardWidgets({
                       }
                     )}
                   >
-                    <Minus size={11} weight="bold" />
+                    <Minus size={13} weight="bold" />
                   </button>
                   <button
                     type="button"
@@ -181,37 +181,37 @@ export function CoachDashboardWidgets({
                         current + widget.metricStep
                       )
                     }
-                    className="motion-tactile grid size-8 place-items-center border-l border-border/60"
+                    className="motion-tactile grid size-10 place-items-center border-l border-border focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
                     aria-label={tr("Add {{value0}} {{value1}} to {{value2}}", {
                       value0: widget.metricStep,
                       value1: widget.unit,
                       value2: widget.title,
                     })}
                   >
-                    <Plus size={11} weight="bold" />
+                    <Plus size={13} weight="bold" />
                   </button>
                 </div>
               </div>
             ) : widget.kind === "stat" ? (
-              <div className="mt-2 flex items-end justify-between gap-3">
+              <div className="mt-2.5 flex items-end justify-between gap-3">
                 <p className="text-[25px] leading-none font-bold tabular-nums">
                   {compactNumber(current)}
-                  <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
+                  <span className="ml-1 text-[11px] font-semibold text-muted-foreground">
                     {widget.unit}
                   </span>
                 </p>
-                <ChartLineUp size={16} className="text-muted-foreground/35" />
+                <ChartLineUp size={18} className="text-muted-foreground" />
               </div>
             ) : widget.kind === "progress" ? (
               <div className="mt-2.5">
                 <div className="flex items-end justify-between gap-3">
                   <p className="text-[20px] leading-none font-bold tabular-nums">
                     {compactNumber(current)}
-                    <span className="ml-1 text-[9px] text-muted-foreground">
+                    <span className="ml-1 text-[11px] text-muted-foreground">
                       {widget.unit}
                     </span>
                   </p>
-                  <p className="text-[9px] text-muted-foreground tabular-nums">
+                  <p className="text-[11px] text-muted-foreground tabular-nums">
                     {target > 0
                       ? tr("{{value0}}% of {{value1}}", {
                           value0: Math.round(percentage),
@@ -221,7 +221,7 @@ export function CoachDashboardWidgets({
                   </p>
                 </div>
                 <div
-                  className="mt-2 h-1 overflow-hidden bg-foreground/10"
+                  className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10"
                   role="progressbar"
                   aria-label={widget.title}
                   aria-valuenow={current}
@@ -229,22 +229,22 @@ export function CoachDashboardWidgets({
                   aria-valuemax={target || undefined}
                 >
                   <span
-                    className="block h-full bg-foreground transition-[width] duration-300 motion-reduce:transition-none"
+                    className="block h-full rounded-full bg-foreground transition-[width] duration-300 motion-reduce:transition-none"
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
               </div>
             ) : (
-              <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_5.5rem] items-end gap-3">
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_5.5rem] items-end gap-3">
                 <WidgetGraph widget={widget} />
                 <div className="text-right">
                   <p className="text-[17px] leading-none font-bold tabular-nums">
                     {compactNumber(current)}
-                    <span className="ml-0.5 text-[8px] text-muted-foreground">
+                    <span className="ml-0.5 text-[11px] text-muted-foreground">
                       {widget.unit}
                     </span>
                   </p>
-                  <p className="mt-1 text-[8px] leading-tight text-muted-foreground/60">
+                  <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
                     {remainingAtSixHours == null
                       ? tr("{{value0}}-day view", {
                           value0: widget.entries.length,

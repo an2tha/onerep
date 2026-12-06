@@ -53,6 +53,31 @@ export function ProgrammeSetup({
   const form = useRef<HTMLFormElement>(null)
   const nutrition = draft.track !== "training"
   const training = draft.track !== "nutrition"
+  const nutritionBlocked =
+    nutrition && draft.settings.mode === "guided" && nutritionEligible === false
+  const nutritionBlockReason =
+    (nutritionProfile?.age ?? 18) < 18
+      ? tr("Calorie-based programmes are only available to adults.")
+      : nutritionProfile?.safetyFlags?.some(
+            (flag) => flag.trim() && flag !== "none",
+          )
+        ? tr(
+            "Your saved health considerations require a supervised nutrition plan.",
+          )
+        : nutritionProfile?.nutritionGoal === "medical" ||
+            nutritionProfile?.safetyMode === "clinician"
+          ? tr("Clinician-supervised nutrition is selected in your profile.")
+          : nutritionProfile?.safetyMode === "recovery" ||
+              nutritionProfile?.trackingMode === "recovery"
+            ? tr(
+                "Recovery mode is selected. Calorie-based programmes are unavailable in this mode.",
+              )
+            : nutritionProfile?.safetyMode === "habit" ||
+                nutritionProfile?.trackingMode === "habit"
+              ? tr(
+                  "Habit-focused nutrition is selected. Calorie-based programmes are unavailable in this mode.",
+                )
+              : tr("Review your nutrition profile before generating a plan.")
   const steps = [
     "mode",
     "track",
@@ -142,14 +167,11 @@ export function ProgrammeSetup({
           inert={motion.phase !== "idle" || undefined}
           onSubmit={(event) => {
             event.preventDefault()
-            if (
-              editingProfile ||
-              (current === "review" &&
-                nutrition &&
-                s.mode === "guided" &&
-                nutritionEligible === false)
-            )
+            if (busy || editingProfile) return
+            if (current === "review" && nutritionBlocked) {
+              setEditingProfile(true)
               return
+            }
             if (current === "review") void onComplete({ ...draft, step })
             else next()
           }}
@@ -505,15 +527,29 @@ export function ProgrammeSetup({
                       {tr("Edit nutrition profile")}
                     </button>
                   ))}
-                {nutrition &&
-                  nutritionEligible === false &&
-                  !editingProfile && (
-                    <p className="programmes-error" role="status">
-                      {tr(
-                        "Your profile needs a supervised nutrition plan. Review it if anything is out of date.",
-                      )}
-                    </p>
-                  )}
+                {nutritionBlocked && !editingProfile && (
+                  <div role="status">
+                    <p className="programmes-muted">{nutritionBlockReason}</p>
+                    {training && (
+                      <button
+                        className="programmes-link"
+                        type="button"
+                        onClick={() => {
+                          const reviewStep = steps.length - 3
+                          setDraft((d) => ({
+                            ...d,
+                            track: "training",
+                            step: reviewStep,
+                          }))
+                          setStep(reviewStep)
+                        }}
+                      >
+                        {tr("Continue with training only")}
+                        <ArrowRight size={18} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
                 {training && (
                   <ProgrammeAccordion title={tr("Training")}>
                     <p className="programmes-muted">
@@ -545,22 +581,17 @@ export function ProgrammeSetup({
           <div className="programmes-actions">
             <button
               className="programmes-link"
-              disabled={
-                busy ||
-                editingProfile ||
-                (current === "review" &&
-                  nutrition &&
-                  s.mode === "guided" &&
-                  nutritionEligible === false)
-              }
+              disabled={busy || editingProfile}
               type="submit"
             >
               {busy
                 ? tr("Preparing your programme…")
                 : current === "review"
-                  ? s.mode === "guided"
-                    ? tr("Generate · {{cost}} AI tokens", { cost })
-                    : tr("Open programme builder")
+                  ? nutritionBlocked
+                    ? tr("Review nutrition profile")
+                    : s.mode === "guided"
+                      ? tr("Generate · {{cost}} AI tokens", { cost })
+                      : tr("Open programme builder")
                   : tr("Continue")}{" "}
               {!busy && <ArrowRight size={18} aria-hidden="true" />}
             </button>

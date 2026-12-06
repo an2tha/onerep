@@ -375,6 +375,14 @@ export const operations = [
     "scope": "delete",
     "summary": "Remove one weigh-in or measurement.",
     "input": "{ id: string }"
+  },
+  {
+    "operation": "coach_chat",
+    "method": "POST",
+    "path": "/v1/coach/chat",
+    "scope": "coach",
+    "summary": "Ask Coach a question using the athlete’s AI allowance. Returns a reply and optional OpenUI content.",
+    "input": "{ message: string; history?: Array<{ role: \"user\" | \"assistant\"; content: string }> }"
   }
 ] as const;
 
@@ -426,4 +434,5 @@ export interface Inputs {
   set_custom_metric_value: { metricId: string; date?: string; value: number | null };
   list_platform_metrics: { all?: boolean; group?: "activity" | "vitals" | "body" | "nutrition" | "sleep" | "reproductive" | "mindfulness" };
   delete_body_measurement: { id: string };
+  coach_chat: { message: string; history?: Array<{ role: "user" | "assistant"; content: string }> };
 }

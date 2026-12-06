@@ -7,6 +7,7 @@ import { api } from "../../../../../convex/_generated/api"
 import { currentDateKey } from "@/lib/food-log"
 import { dateToIso, localNoon, subtractDays } from "@/lib/training-consistency"
 import {
+  useActiveFullScreenEventId,
   useFullScreenEvent,
   useMomentPreview,
   useMomentRecords,
@@ -66,9 +67,13 @@ function readClock() {
 export function AppMoments() {
   const recovery = useRecovery()
   const restart = useRestart()
-  const quietRestart = restart === undefined || restart.plan?.status === "active" || restart.nudgeDue
+  const quietRestart =
+    restart === undefined ||
+    restart.plan?.status === "active" ||
+    restart.nudgeDue
   const { isAuthenticated } = useConvexAuth()
   const records = useMomentRecords()
+  const activeId = useActiveFullScreenEventId()
   const [clock, setClock] = useState(readClock)
 
   useEffect(() => {
@@ -94,23 +99,31 @@ export function AppMoments() {
     []
   )
 
-  /** Which triggers are still unanswered, judged from bookkeeping alone. */
+  /** Keep an open moment's trigger data alive after its "shown" write. */
   const pending = useMemo(() => {
     if (!records) return null
     return {
-      missedLog: !records.some(
-        (record) => record.eventId === MISSED_LOG_ID && record.key === todayKey
-      ),
-      lapse: !records.some(
-        (record) =>
-          record.eventId === LAPSE_ID && at - record.shownAt < LAPSE_COOLDOWN_MS
-      ),
-      weekly: !records.some(
-        (record) =>
-          record.eventId === WEEKLY_REPORT_ID && record.key === weekKey
-      ),
+      missedLog:
+        activeId === MISSED_LOG_ID ||
+        !records.some(
+          (record) =>
+            record.eventId === MISSED_LOG_ID && record.key === todayKey
+        ),
+      lapse:
+        activeId === LAPSE_ID ||
+        !records.some(
+          (record) =>
+            record.eventId === LAPSE_ID &&
+            at - record.shownAt < LAPSE_COOLDOWN_MS
+        ),
+      weekly:
+        activeId === WEEKLY_REPORT_ID ||
+        !records.some(
+          (record) =>
+            record.eventId === WEEKLY_REPORT_ID && record.key === weekKey
+        ),
     }
-  }, [at, records, todayKey, weekKey])
+  }, [activeId, at, records, todayKey, weekKey])
 
   // A preview needs the same history the real trigger would have read, even
   // though no trigger fired.

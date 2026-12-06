@@ -40,3 +40,25 @@ test("dismissing the re-enable sheet preserves the saved opt-out", async ({ page
   await expect(page.getByRole("heading", { name: "AI data sharing · Off" })).toBeVisible()
   expect(await page.evaluate(() => sessionStorage.getItem("ai-sharing-saved"))).toBeNull()
 })
+
+test("the permission sheet saves the opt-in and closes", async ({ page }) => {
+  await page.goto("/tests/visual/fixtures/ai-sharing.html?off=1&sheet=1")
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Turn on AI features" }).click()
+  await expect(dialog.getByRole("button", { name: "Turning on…" })).toBeDisabled()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "AI data sharing · On" })).toBeVisible()
+  await expect(page.getByText("AI features are ready to use.")).toBeVisible()
+  expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem("ai-sharing-saved")) || "null").granted).toBe(true)
+})
+
+test("a failed permission save stays open and preserves the opt-out", async ({ page }) => {
+  await page.goto("/tests/visual/fixtures/ai-sharing.html?off=1&sheet=1&fail=1")
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Turn on AI features" }).click()
+  await expect(dialog.getByRole("alert")).toHaveText("Could not save your permission. No AI request was started. Try again.")
+  await expect(dialog.getByRole("button", { name: "Turn on AI features" })).toBeEnabled()
+  expect(await page.evaluate(() => sessionStorage.getItem("ai-sharing-saved"))).toBeNull()
+  await dialog.getByRole("button", { name: "Not now" }).click()
+  await expect(page.getByRole("heading", { name: "AI data sharing · Off" })).toBeVisible()
+})

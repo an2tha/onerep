@@ -25,6 +25,10 @@ export function LoginForm({
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
 
+  const nameId = React.useId()
+  const emailId = React.useId()
+  const passwordId = React.useId()
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     await onSubmit(email, password, mode === "signup" ? name : undefined)
@@ -32,44 +36,56 @@ export function LoginForm({
 
   return (
     <div className={cn("w-full", className)}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         {mode === "signup" && (
           <div className="relative">
-            <label className="absolute top-2.5 left-4 text-[9.5px] font-semibold tracking-[0.14em] text-foreground/35 uppercase select-none">
+            <label
+              htmlFor={nameId}
+              className="absolute top-2.5 left-4 text-[12px] font-semibold text-muted-foreground select-none"
+            >
               {tr("Name")}
             </label>
             <input
+              id={nameId}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={tr("What should we call you?")}
               required
               autoComplete="name"
-              className="w-full rounded-2xl border border-border/50 bg-muted/40 pt-7 pr-4 pb-3.5 pl-4 text-[15px] font-medium transition-colors outline-none placeholder:text-muted-foreground/30 focus:border-foreground/30 focus:bg-muted/60"
+              className="w-full rounded-2xl border border-border bg-[var(--surface-raised)] pt-7 pr-4 pb-3 pl-4 text-[16px] font-medium text-foreground transition-colors outline-none placeholder:text-muted-foreground/70 focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/20"
             />
           </div>
         )}
 
         <div className="relative">
-          <label className="absolute top-2.5 left-4 text-[9.5px] font-semibold tracking-[0.14em] text-foreground/35 uppercase select-none">
+          <label
+            htmlFor={emailId}
+            className="absolute top-2.5 left-4 text-[12px] font-semibold text-muted-foreground select-none"
+          >
             {tr("Email")}
           </label>
           <input
+            id={emailId}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={tr("you@example.com")}
             required
             autoComplete="email"
-            className="w-full rounded-2xl border border-border/50 bg-muted/40 pt-7 pr-4 pb-3.5 pl-4 text-[15px] font-medium transition-colors outline-none placeholder:text-muted-foreground/30 focus:border-foreground/30 focus:bg-muted/60"
+            className="w-full rounded-2xl border border-border bg-[var(--surface-raised)] pt-7 pr-4 pb-3 pl-4 text-[16px] font-medium text-foreground transition-colors outline-none placeholder:text-muted-foreground/70 focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/20"
           />
         </div>
 
         <div className="relative">
-          <label className="absolute top-2.5 left-4 text-[9.5px] font-semibold tracking-[0.14em] text-foreground/35 uppercase select-none">
+          <label
+            htmlFor={passwordId}
+            className="absolute top-2.5 left-4 text-[12px] font-semibold text-muted-foreground select-none"
+          >
             {tr("Password")}
           </label>
           <input
+            id={passwordId}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -78,12 +94,15 @@ export function LoginForm({
             autoComplete={
               mode === "signin" ? "current-password" : "new-password"
             }
-            className="w-full rounded-2xl border border-border/50 bg-muted/40 pt-7 pr-4 pb-3.5 pl-4 text-[15px] font-medium transition-colors outline-none placeholder:text-muted-foreground/30 focus:border-foreground/30 focus:bg-muted/60"
+            className="w-full rounded-2xl border border-border bg-[var(--surface-raised)] pt-7 pr-4 pb-3 pl-4 text-[16px] font-medium text-foreground transition-colors outline-none placeholder:text-muted-foreground/70 focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/20"
           />
         </div>
 
         {error && (
-          <p className="rounded-xl border border-destructive/20 bg-destructive/8 px-3.5 py-2.5 text-[12.5px] font-medium text-destructive">
+          <p
+            role="alert"
+            className="rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-[13px] font-medium text-destructive"
+          >
             {error.trim() ||
               tr("We could not complete that request. Please try again.")}
           </p>
@@ -92,7 +111,7 @@ export function LoginForm({
         <button
           type="submit"
           disabled={loading}
-          className="mt-1 h-[54px] w-full rounded-2xl bg-foreground text-[15px] font-semibold tracking-tight text-background transition-opacity active:opacity-75 disabled:opacity-50"
+          className="mt-1 h-[54px] w-full rounded-full bg-foreground text-[16px] font-semibold tracking-tight text-background shadow-[0_8px_22px_-12px_rgb(0_0_0/0.45)] transition-all active:scale-[0.985] active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-50"
         >
           {loading
             ? mode === "signin"
@@ -106,7 +125,7 @@ export function LoginForm({
 
       <div className="mt-5 text-center">
         {mode === "signin" ? (
-          <p className="text-[13px] text-muted-foreground/55">
+          <p className="text-[13px] text-muted-foreground">
             <Message
               text={"No account? {{value0}}"}
               values={{
@@ -114,7 +133,7 @@ export function LoginForm({
                   <button
                     type="button"
                     onClick={() => onModeChange?.("signup")}
-                    className="font-semibold text-foreground/80 transition-opacity active:opacity-60"
+                    className="min-h-11 px-1 font-semibold text-foreground transition-opacity active:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                   >
                     {tr("Sign up →")}
                   </button>
@@ -123,7 +142,7 @@ export function LoginForm({
             />
           </p>
         ) : (
-          <p className="text-[13px] text-muted-foreground/55">
+          <p className="text-[13px] text-muted-foreground">
             <Message
               text={"Already a member? {{value0}}"}
               values={{
@@ -131,7 +150,7 @@ export function LoginForm({
                   <button
                     type="button"
                     onClick={() => onModeChange?.("signin")}
-                    className="font-semibold text-foreground/80 transition-opacity active:opacity-60"
+                    className="min-h-11 px-1 font-semibold text-foreground transition-opacity active:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                   >
                     {tr("Sign in →")}
                   </button>

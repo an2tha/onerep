@@ -45,30 +45,30 @@ export function HomeWorkoutSummary({
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <span
-          className="rounded-full px-2 py-0.5 text-[9.5px] font-bold tracking-widest uppercase"
+          className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide"
           style={{ backgroundColor: COMPLETE_BG, color: COMPLETE_COLOR }}
         >
           {tr("Done")}
         </span>
-        <span className="text-[11px] text-muted-foreground/60">
+        <span className="text-[12px] text-muted-foreground">
           <Message
             text={"Workout {{value0}} · {{value1}} min"}
             values={{ value0: slot, value1: durationMin }}
           />
         </span>
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         {completedExercises.map((ex) => {
           const isCardio = hasCardioDetails(ex.cardio)
           const id = getLoggedExerciseId(ex) ?? ex.name
           return (
             <div
               key={id}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-1.5"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2"
               style={{ backgroundColor: COMPLETE_SOFT_BG }}
             >
               <span
-                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8px] font-bold"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
                 style={{
                   backgroundColor: tint(COMPLETE_COLOR, 20),
                   color: COMPLETE_COLOR,
@@ -77,15 +77,15 @@ export function HomeWorkoutSummary({
                 ✓
               </span>
               <span
-                className="min-w-0 flex-1 truncate text-[12.5px] font-medium"
+                className="min-w-0 flex-1 truncate text-[13px] font-medium"
                 style={{ color: COMPLETE_COLOR }}
               >
                 {ex.name}
               </span>
               <span
-                className="max-w-[8.5rem] shrink truncate text-right text-[10.5px] tabular-nums"
+                className="max-w-[8.5rem] shrink truncate text-right text-[11px] font-medium tabular-nums"
                 style={{
-                  color: `color-mix(in srgb, ${COMPLETE_COLOR} 54%, transparent)`,
+                  color: COMPLETE_COLOR,
                 }}
               >
                 {isCardio
@@ -99,7 +99,7 @@ export function HomeWorkoutSummary({
           )
         })}
       </div>
-      <div className="flex justify-between text-[9.5px] text-muted-foreground/40">
+      <div className="flex justify-between text-[11px] text-muted-foreground">
         <span>
           <Message
             text={"{{value0}} exercises · {{value1}} sets{{value2}}"}

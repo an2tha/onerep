@@ -64,7 +64,7 @@ export function AppNavigationChrome({
               type="button"
               onClick={tab.onSelect}
               className={cn(
-                "flex min-w-0 flex-col items-center justify-center gap-1 px-0.5 transition-colors",
+                "flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground",
                 coachActive
                   ? tab.active
                     ? "text-foreground dark:text-white"
@@ -90,7 +90,7 @@ export function AppNavigationChrome({
           <button
             onClick={onToday}
             aria-label={tr("Go to Today")}
-            className="mb-6 flex min-h-11 items-center gap-3 px-3 py-2 text-left active:bg-muted"
+            className="mb-6 flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left active:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           >
             <img src={appIconSrc} alt="" className="h-8 w-8 rounded-[8px]" />
             <p
@@ -107,7 +107,7 @@ export function AppNavigationChrome({
                 aria-current={tab.active ? "page" : undefined}
                 onClick={tab.onSelect}
                 className={cn(
-                  "flex h-11 items-center gap-3 border-l-2 px-3 text-[15px] font-semibold transition-colors",
+                  "flex h-11 items-center gap-3 border-l-2 px-3 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground",
                   tab.active
                     ? "border-foreground bg-muted/45 text-foreground"
                     : "border-transparent text-muted-foreground hover:bg-muted/35 hover:text-foreground"

@@ -134,6 +134,12 @@ export function FullScreenEventProvider({ children }: { children: ReactNode }) {
    */
   const [spent, setSpent] = useState(false)
   const [previewId, setPreviewId] = useState<string | null>(null)
+  const [opened, setOpened] =
+    useState<Required<FullScreenEventRegistration> | null>(null)
+
+  useEffect(() => {
+    if (!isAuthenticated) setOpened(null)
+  }, [isAuthenticated])
 
   /**
    * Closing writes through the network, and the query it invalidates takes a
@@ -203,6 +209,11 @@ export function FullScreenEventProvider({ children }: { children: ReactNode }) {
 
   const active = useMemo(() => {
     if (blocked) return null
+    // Eligibility decides what may open, not whether an open screen may stay.
+    // Its own "shown" write and subsequent trigger updates must not close it.
+    if (opened && registrations.some((item) => item.id === opened.id)) {
+      return opened
+    }
     const eligible = registrations.filter(
       (item) => item.key !== null && !seenKeys.has(`${item.id}:${item.key}`)
     )
@@ -211,7 +222,7 @@ export function FullScreenEventProvider({ children }: { children: ReactNode }) {
     return [...eligible].sort(
       (a, b) => b.priority - a.priority || a.id.localeCompare(b.id)
     )[0]
-  }, [blocked, registrations, seenKeys])
+  }, [blocked, opened, registrations, seenKeys])
 
   // Record the showing immediately: a moment the user swipes the app away from
   // has still been asked, and asking again tomorrow is how nagging starts.
@@ -221,6 +232,7 @@ export function FullScreenEventProvider({ children }: { children: ReactNode }) {
     const stamp = `${active.id}:${active.key}`
     if (shownRef.current === stamp) return
     shownRef.current = stamp
+    setOpened(active)
     void recordMoment({
       eventId: active.id,
       key: active.key,
@@ -231,6 +243,7 @@ export function FullScreenEventProvider({ children }: { children: ReactNode }) {
   const close = useCallback(
     (id: string, key: string, outcome: FullScreenEventOutcome) => {
       setLocalKeys((current) => new Set(current).add(`${id}:${key}`))
+      setOpened(null)
       setSpent(true)
       void recordMoment({ eventId: id, key, outcome }).catch(() => {})
     },
@@ -308,9 +321,7 @@ export function useFullScreenEvent({
    */
   const previewing = layer.previewId === id
 
-  const active =
-    previewing ||
-    (key !== null && layer.activeId === id && layer.activeKey === key)
+  const active = previewing || layer.activeId === id
 
   const close = useCallback(
     (outcome: FullScreenEventOutcome = "dismissed") => {
@@ -318,8 +329,10 @@ export function useFullScreenEvent({
         layer.endPreview()
         return
       }
-      if (key === null) return
-      layer.close(id, key, outcome)
+      // A registrant may suppress the layer while its own sheet is open.
+      const closingKey = layer.activeId === id ? layer.activeKey : key
+      if (closingKey === null) return
+      layer.close(id, closingKey, outcome)
     },
     [id, key, layer, previewing]
   )
@@ -354,4 +367,9 @@ export function useSuppressFullScreenEvents(active: boolean) {
 /** Recent moment history, for triggers that need to pace themselves. */
 export function useMomentRecords() {
   return useContext(FullScreenEventContext).records
+}
+
+/** The open event keeps its data subscriptions until the user answers it. */
+export function useActiveFullScreenEventId() {
+  return useContext(FullScreenEventContext).activeId
 }

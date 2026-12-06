@@ -87,31 +87,31 @@ export function OfflineSyncStatus({
         role="status"
         aria-live="polite"
         className={cn(
-          "pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[10px] border px-3 py-2 shadow-xl backdrop-blur-md",
+          "pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[1.5rem] border px-3.5 py-2.5 shadow-[0_14px_38px_-14px_rgb(0_0_0/0.32)] backdrop-blur-2xl",
           online
             ? "text-foreground"
-            : "border-border/50 bg-card/95 text-foreground"
+            : "border-border bg-[var(--surface-raised)]/88 text-foreground"
         )}
         style={
           online
             ? {
-                borderColor: tint(accent, 32),
-                backgroundColor: `color-mix(in srgb, ${accent} 15%, var(--background))`,
+                borderColor: tint(accent, 34),
+                backgroundColor: `color-mix(in srgb, ${accent} 14%, var(--surface-raised))`,
               }
             : undefined
         }
       >
-        <div className="flex h-11 w-8 shrink-0 items-center justify-center">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]">
           {status.tone === "error" ? (
-            <Warning size={15} weight="bold" />
+            <Warning size={17} weight="bold" />
           ) : online ? (
-            <CloudArrowUp size={15} weight="bold" />
+            <CloudArrowUp size={17} weight="bold" />
           ) : (
-            <WifiSlash size={15} weight="bold" />
+            <WifiSlash size={17} weight="bold" />
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] leading-tight font-semibold">
+          <p className="text-[14px] leading-tight font-semibold tracking-tight">
             {status.title}
           </p>
           <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
@@ -129,7 +129,7 @@ export function OfflineSyncStatus({
                 ? tr("Try saving your changes again")
                 : tr("Save your changes now")
             }
-            className="min-h-11 rounded-[8px] bg-foreground px-3 text-[13px] font-semibold text-background"
+            className="min-h-11 rounded-full bg-foreground px-3.5 text-[13px] font-semibold text-background transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           >
             <span className="inline-flex items-center gap-1">
               {syncing && (

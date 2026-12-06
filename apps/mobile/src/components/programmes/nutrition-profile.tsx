@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useMutation } from "convex/react"
 import { tr } from "@repo/ui/i18n"
 import { MINIMUM_AGE } from "@repo/models"
@@ -38,6 +38,9 @@ export function NutritionProfileEditor({
 }) {
   const save = useMutation(api.users.onboarding.saveNutritionProfile)
   const fields = useRef<HTMLElement>(null)
+  useEffect(() => {
+    fields.current?.querySelector("h2")?.focus()
+  }, [])
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
   const [error, setError] = useState("")
@@ -97,7 +100,7 @@ export function NutritionProfileEditor({
       className="programmes-profile-editor"
       aria-label={tr("Nutrition profile")}
     >
-      <h2>{tr("Nutrition profile")}</h2>
+      <h2 tabIndex={-1}>{tr("Nutrition profile")}</h2>
       <p className="programmes-muted">
         {tr("Updates your saved profile and this programme.")}
       </p>

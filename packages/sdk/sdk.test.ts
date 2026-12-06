@@ -74,3 +74,96 @@ test("callback query parameters must match the registration", async () => {
     ).rejects.toMatchObject({ code: "invalid_callback" });
   }
 });
+
+test("Coach WebSocket keeps bounded history, propagates quota failures, and rejects overlapping turns", async () => {
+  const { serveConversation } = await import("../../workers/coach-chat.js");
+  const original = globalThis.WebSocket;
+  const histories: unknown[] = [];
+  const tokens: string[] = [];
+  let release!: () => void;
+  let hold = true;
+  class Endpoint extends EventTarget {
+    readyState = 1;
+    peer!: Endpoint;
+    send(data: string) {
+      queueMicrotask(() =>
+        this.peer.dispatchEvent(new MessageEvent("message", { data })),
+      );
+    }
+    close() {
+      if (this.readyState !== 1) return;
+      this.readyState = this.peer.readyState = 3;
+      this.dispatchEvent(new Event("close"));
+      this.peer.dispatchEvent(new Event("close"));
+    }
+  }
+  class TestSocket extends Endpoint {
+    constructor(url: URL) {
+      super();
+      expect(url.toString()).toBe("ws://localhost/v1/coach/chat");
+      const server = new Endpoint();
+      this.peer = server;
+      server.peer = this;
+      serveConversation(
+        server,
+        "http://localhost",
+        async (_url: URL, init: RequestInit) => {
+          const body = JSON.parse(String(init.body));
+          histories.push(body.history);
+          tokens.push(new Headers(init.headers).get("Authorization")!);
+          if (hold)
+            await new Promise<void>((resolve) => {
+              release = resolve;
+              hold = false;
+            });
+          if (body.message === "limit")
+            return Response.json(
+              { error: { code: "rate_limited", message: "Hourly limit" } },
+              { status: 429, headers: { "Retry-After": "14" } },
+            );
+          return Response.json({
+            reply: "Reply to " + body.message,
+            openui: "",
+          });
+        },
+      );
+      queueMicrotask(() => this.dispatchEvent(new Event("open")));
+    }
+  }
+  globalThis.WebSocket = TestSocket as unknown as typeof WebSocket;
+  try {
+    const api = new OneRep({ accessToken: "sample" });
+    const chat = await api.connectCoach("ws://localhost/v1/coach/chat");
+    try {
+      const first = chat.send("first turn");
+      await expect(chat.send("overlap")).rejects.toMatchObject({
+        code: "turn_in_progress",
+      });
+      release();
+      expect(await first).toEqual({ reply: "Reply to first turn", openui: "" });
+      await chat.send("second turn");
+      expect(histories[1]).toEqual([
+        { role: "user", content: "first turn" },
+        { role: "assistant", content: "Reply to first turn" },
+      ]);
+      for (let i = 0; i < 5; i++) await chat.send("next " + i);
+      await expect(chat.send("limit")).rejects.toMatchObject({
+        status: 429,
+        code: "rate_limited",
+        retryAfter: "14",
+      });
+      expect(histories.at(-1)).toHaveLength(8);
+      expect(new Set(tokens)).toEqual(new Set(["Bearer sample"]));
+    } finally {
+      chat.close();
+    }
+    await expect(chat.send("closed")).rejects.toMatchObject({
+      code: "connection_closed",
+    });
+    await expect(
+      api.connectCoach("ws://public.example/chat"),
+    ).rejects.toThrow();
+  } finally {
+    globalThis.WebSocket = original;
+  }
+});

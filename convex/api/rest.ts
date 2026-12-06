@@ -7,7 +7,7 @@ import {
   LIBRARY_COLLECTIONS,
   type ToolScope,
 } from "../mcp/tools";
-import { KEY_RATE_LIMITS, sha256Hex } from "../mcp/tokens";
+import { COACH_HOURLY_LIMIT, KEY_RATE_LIMITS, sha256Hex } from "../mcp/tokens";
 import { RESOURCE_METADATA_URL } from "../mcp/oauthServer";
 
 /**
@@ -377,7 +377,7 @@ function matchPath(pattern: string, pathname: string) {
   return params;
 }
 
-function headers() {
+export function headers() {
   return new Headers({
     "Content-Type": "application/json",
     // The key authorizes the call, not the origin — there is no cookie here to
@@ -392,7 +392,11 @@ function headers() {
   });
 }
 
-function json(payload: unknown, status = 200, extra?: Record<string, string>) {
+export function json(
+  payload: unknown,
+  status = 200,
+  extra?: Record<string, string>,
+) {
   const response = new Response(JSON.stringify(payload), {
     status,
     headers: headers(),
@@ -408,7 +412,7 @@ function json(payload: unknown, status = 200, extra?: Record<string, string>) {
  * `message` written for the human reading the log at 2am. Never a stack —
  * those are for us, not for whoever pointed a script at this.
  */
-function fail(
+export function fail(
   status: number,
   code: string,
   message: string,
@@ -417,27 +421,36 @@ function fail(
   return json({ error: { code, message } }, status, extra);
 }
 
-function bearerKey(request: Request) {
+export function bearerKey(request: Request) {
   const header = request.headers.get("Authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
   return match ? match[1].trim() : null;
 }
 
 /** Seconds until the current fixed window rolls over. */
-function retryAfterSeconds() {
+export function retryAfterSeconds() {
   const remaining =
     KEY_RATE_LIMITS.windowMs - (Date.now() % KEY_RATE_LIMITS.windowMs);
   return Math.max(1, Math.ceil(remaining / 1000));
 }
 
-function unauthorized(message: string) {
+export function unauthorized(message: string) {
   return fail(401, "unauthorized", message, {
     "WWW-Authenticate": `Bearer realm="OneRep", error="invalid_token", resource_metadata="${RESOURCE_METADATA_URL}/v1"`,
   });
 }
 
-function routeIndex(scopes: ToolScope[]) {
-  return ROUTES.filter((route) => {
+export const COACH_ROUTE = {
+  method: "POST",
+  path: "/v1/coach/chat",
+  operation: "coach_chat",
+  scope: "coach",
+  summary:
+    "Ask Coach a question using the athlete’s AI allowance. Returns a reply and optional OpenUI content.",
+} as const;
+
+function routeIndex(scopes: string[]) {
+  const routes = ROUTES.filter((route) => {
     const tool = route.tool ? findTool(route.tool) : null;
     return tool === null || scopes.includes(tool.scope);
   }).map((route) => ({
@@ -445,6 +458,13 @@ function routeIndex(scopes: ToolScope[]) {
     path: route.path,
     summary: route.summary,
   }));
+  if (scopes.includes("coach"))
+    routes.push({
+      method: COACH_ROUTE.method,
+      path: COACH_ROUTE.path,
+      summary: COACH_ROUTE.summary,
+    });
+  return routes;
 }
 
 export const restApi = httpAction(async (ctx, request) => {
@@ -598,6 +618,9 @@ export const restApi = httpAction(async (ctx, request) => {
               : {}),
             scopes,
             limits: {
+              ...(key.scopes.includes("coach")
+                ? { coachPerHour: COACH_HOURLY_LIMIT }
+                : {}),
               readPerHour: KEY_RATE_LIMITS.read,
               writePerHour: KEY_RATE_LIMITS.write,
               deletePerHour: KEY_RATE_LIMITS.delete,
@@ -634,14 +657,17 @@ export const restApi = httpAction(async (ctx, request) => {
 });
 
 /** Exported for the docs test, which checks every route is written down. */
-export const API_ROUTES = ROUTES.map((route) => ({
-  operation:
-    route.tool ?? (route.path === "/v1" ? "list_routes" : "get_access"),
-  summary: route.summary,
-  method: route.method,
-  path: route.path,
-  scope: (route.tool ? findTool(route.tool)?.scope : null) ?? null,
-}));
+export const API_ROUTES = [
+  ...ROUTES.map((route) => ({
+    operation:
+      route.tool ?? (route.path === "/v1" ? "list_routes" : "get_access"),
+    summary: route.summary,
+    method: route.method,
+    path: route.path,
+    scope: (route.tool ? findTool(route.tool)?.scope : null) ?? null,
+  })),
+  COACH_ROUTE,
+];
 
 /** Every tool must be reachable over REST, or the API is quietly the lesser door. */
 export const UNROUTED_TOOLS = MCP_TOOLS.filter(

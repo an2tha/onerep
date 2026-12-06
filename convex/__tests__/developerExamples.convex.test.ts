@@ -5,6 +5,17 @@ import schema from "../schema";
 import { OneRep, operations, type Inputs } from "../../packages/sdk/src/index";
 import { sha256Hex } from "../mcp/tokens";
 
+vi.mock("../ai/provider", async (load) => ({
+  ...(await load<typeof import("../ai/provider")>()),
+  hasOpenAiApiKey: () => true,
+  requestOpenAiJson: async () =>
+    JSON.stringify({
+      reply: "You logged a 35-minute strength workout with squats.",
+      openui: "",
+      operations: [],
+      artifacts: [],
+    }),
+}));
 const modules = import.meta.glob("../**/*.ts");
 const fixture = "apps/mobile/src/pages/developer-reference/examples.json";
 const date = "2026-05-18";
@@ -38,7 +49,7 @@ test("every developer example round-trips through the SDK and REST API", async (
       prefix: "demo",
       tokenHash: await sha256Hex(token),
       clientId,
-      scopes: ["read", "write"],
+      scopes: ["read", "write", "coach"],
     });
     await ctx.db.insert("mcpTokens", {
       userId,
@@ -229,6 +240,7 @@ test("every developer example round-trips through the SDK and REST API", async (
     exercises: [{ name: "Squat", sets: [{ reps: 8, weightKg: 50 }] }],
   });
   await record("list_workouts", { limit: 5 });
+  await record("coach_chat", { message: "Summarize my latest workout." });
   await record("log_weight", { date, weightKg: 72.5 });
   await record("log_body_measurement", { date, waistCm: 80 });
   const measurements = await record("list_body_measurements", { limit: 5 });

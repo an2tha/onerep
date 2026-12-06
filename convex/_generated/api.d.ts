@@ -33,6 +33,7 @@ import type * as ai_typesafe from "../ai/typesafe.js";
 import type * as ai_usage from "../ai/usage.js";
 import type * as ai_weeklyReview from "../ai/weeklyReview.js";
 import type * as analytics from "../analytics.js";
+import type * as api_coach from "../api/coach.js";
 import type * as api_rest from "../api/rest.js";
 import type * as billing__private_stripeProvider from "../billing/_private/stripeProvider.js";
 import type * as billing_apple from "../billing/apple.js";
@@ -216,6 +217,7 @@ declare const fullApi: ApiFromModules<{
   "ai/usage": typeof ai_usage;
   "ai/weeklyReview": typeof ai_weeklyReview;
   analytics: typeof analytics;
+  "api/coach": typeof api_coach;
   "api/rest": typeof api_rest;
   "billing/_private/stripeProvider": typeof billing__private_stripeProvider;
   "billing/apple": typeof billing_apple;

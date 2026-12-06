@@ -179,14 +179,25 @@ test("review edits the saved nutrition profile inline and restores generation el
     name: "Generate · 10 AI tokens",
     exact: false,
   })
-  await expect(generate).toBeDisabled()
-  await page
-    .getByRole("button", { name: "Edit nutrition profile", exact: true })
-    .click()
+  const review = page.getByRole("button", {
+    name: "Review nutrition profile",
+    exact: true,
+  })
+  await expect(review).toBeEnabled()
+  await expect(
+    page.getByText(
+      "Habit-focused nutrition is selected. Calorie-based programmes are unavailable in this mode.",
+      { exact: true },
+    ),
+  ).toBeVisible()
+  await review.click()
   const profile = page.getByRole("region", {
     name: "Nutrition profile",
     exact: true,
   })
+  await expect(
+    profile.getByRole("heading", { name: "Nutrition profile", exact: true }),
+  ).toBeFocused()
   await expect(
     profile.getByRole("spinbutton", { name: "Age", exact: true }),
   ).toHaveValue("30")
@@ -228,4 +239,67 @@ test("review edits the saved nutrition profile inline and restores generation el
   await expect(
     profile.getByRole("spinbutton", { name: "Age", exact: true }),
   ).toHaveValue("30")
+})
+
+test("blocked nutrition can continue with training without changing the profile", async ({
+  page,
+}, info) => {
+  await page.goto(`${url}?view=profile`)
+  await page
+    .getByRole("button", { name: "Continue with training only", exact: true })
+    .click()
+  const generate = page.getByRole("button", {
+    name: "Generate · 5 AI tokens",
+    exact: false,
+  })
+  await expect(generate).toBeEnabled()
+  await expect(
+    page.getByRole("button", { name: "Edit nutrition profile", exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByText("Programme setup · 5/5", { exact: true }),
+  ).toBeVisible()
+  await page.screenshot({
+    path: `../../.impeccable/review/programme-training-recovery-${info.project.name}.png`,
+    fullPage: true,
+  })
+  await generate.click()
+  await expect(
+    page.getByRole("button", { name: "Start programme", exact: true }),
+  ).toBeVisible()
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(sessionStorage.getItem("programme-generation-attempts")!),
+    ),
+  ).toEqual({ training: 1 })
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem("saved-nutrition-profile"),
+    ),
+  ).toBeNull()
+})
+
+test("saving a restricted profile keeps nutrition protected with an actionable review", async ({
+  page,
+}, info) => {
+  await page.goto(`${url}?view=profile`)
+  const review = page.getByRole("button", {
+    name: "Review nutrition profile",
+    exact: true,
+  })
+  await review.click()
+  await page
+    .getByRole("button", { name: "Save nutrition profile", exact: true })
+    .click()
+  await expect(review).toBeEnabled()
+  await expect(
+    page.getByRole("button", { name: "Generate · 10 AI tokens", exact: false }),
+  ).toHaveCount(0)
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("programme-action")),
+  ).toBeNull()
+  await page.screenshot({
+    path: `../../.impeccable/review/programme-blocked-recovery-${info.project.name}.png`,
+    fullPage: true,
+  })
 })

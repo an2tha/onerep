@@ -70,6 +70,7 @@ describe("every entry point funnels through the sheet", () => {
   })
 
   test("the handoff parameter is consumed so the sheet does not reopen", () => {
+    expect(WORKOUTS).toContain("setLogPastDate(requestedDate)")
     expect(WORKOUTS).toContain('next.delete("logPast")')
     expect(WORKOUTS).toContain("setSearchParams(next, { replace: true })")
   })

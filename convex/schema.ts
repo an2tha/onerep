@@ -1370,7 +1370,7 @@ export default defineSchema({
      * key minted before deletes existed must not silently acquire the power.
      */
     scopes: v.array(
-      v.union(v.literal("read"), v.literal("write"), v.literal("delete")),
+      v.union(v.literal("read"), v.literal("write"), v.literal("delete"), v.literal("coach")),
     ),
     createdAt: v.number(),
     lastUsedAt: v.optional(v.number()),
@@ -1432,7 +1432,7 @@ export default defineSchema({
     clientId: v.string(),
     userId: v.string(),
     redirectUri: v.string(),
-    scopes: v.array(v.union(v.literal("read"), v.literal("write"))),
+    scopes: v.array(v.union(v.literal("read"), v.literal("write"), v.literal("coach"))),
     codeChallenge: v.string(),
     expiresAt: v.number(),
     /** Kept after use so a replay can be told apart from an unknown code. */
@@ -1451,7 +1451,7 @@ export default defineSchema({
     tokenHash: v.string(),
     clientId: v.string(),
     userId: v.string(),
-    scopes: v.array(v.union(v.literal("read"), v.literal("write"))),
+    scopes: v.array(v.union(v.literal("read"), v.literal("write"), v.literal("coach"))),
     /**
      * The access token minted alongside this one. Rotation revokes that token
      * and no other: two installs of the same client are two grants, and one

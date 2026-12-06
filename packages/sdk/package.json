@@ -1,6 +1,6 @@
 {
   "name": "@onerep/sdk",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "OAuth and REST client for OneRep applications",
   "type": "module",
   "exports": {

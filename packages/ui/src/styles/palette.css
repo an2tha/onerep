@@ -76,7 +76,7 @@
   --secondary: #e8e7e3;
   --secondary-foreground: #292824;
   --muted: #e8e7e3;
-  --muted-foreground: #6f6d68;
+  --muted-foreground: #5f5d58;
   --accent: #e8e7e3;
   --accent-foreground: #292824;
   --destructive: var(--status-error);
@@ -162,7 +162,7 @@
   /* The training hero's wash only. Indigo read as cold and administrative
      under a field that large; jade carries the charge without raising its
      voice — energy you could still fall asleep next to. */
-  --accent-training-hero: #1f8f7d;
+  --accent-training-hero: #177a6a;
   --accent-workout-bg: color-mix(
     in srgb,
     var(--accent-workout) 8%,
@@ -170,9 +170,9 @@
   );
   --accent-progress: #9b4d96;
   --accent-health: #1f7a86;
-  --accent-retro: #b58a55;
+  --accent-retro: #8a612c;
   --accent-retro-bg: color-mix(in srgb, var(--accent-retro) 14%, transparent);
-  --accent-schedule: #5e88b8;
+  --accent-schedule: #3b699c;
   --accent-schedule-bg: color-mix(
     in srgb,
     var(--accent-schedule) 15%,
@@ -214,7 +214,7 @@
   --secondary: #e8e7e3;
   --secondary-foreground: #292824;
   --muted: #e8e7e3;
-  --muted-foreground: #6f6d68;
+  --muted-foreground: #5f5d58;
   --accent: #e8e7e3;
   --accent-foreground: #292824;
   --destructive: var(--status-error);
@@ -344,4 +344,35 @@ body {
 
 .font-heading {
   font-family: var(--font-heading);
+}
+
+/* Apple HIG Accessibility: Increase Contrast & Reduce Transparency */
+@media (prefers-contrast: more) {
+  :root,
+  .auth-light-only {
+    --muted-foreground: #3f3e3a;
+    --divider: color-mix(in srgb, #171a18 28%, transparent);
+    --divider-strong: color-mix(in srgb, #171a18 42%, transparent);
+    --border: color-mix(in srgb, #171a18 32%, transparent);
+    --input: color-mix(in srgb, #171a18 38%, transparent);
+    --glass-fill: 100%;
+    --glass-rim: 0.7;
+  }
+
+  .dark {
+    --muted-foreground: #c6c5be;
+    --divider: color-mix(in srgb, white 26%, transparent);
+    --divider-strong: color-mix(in srgb, white 40%, transparent);
+    --border: color-mix(in srgb, white 30%, transparent);
+    --input: color-mix(in srgb, white 36%, transparent);
+    --glass-fill: 100%;
+    --glass-rim: 0.9;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark {
+    --glass-fill: 100%;
+  }
 }

@@ -805,3 +805,53 @@ test("console public clients use PKCE and reject executable callbacks", async ()
   const attempts = await Promise.all([rotate(), rotate()]);
   expect(attempts.map((r) => r.status).sort()).toEqual([200, 400]);
 });
+
+test("Coach scope is explicit in the consent redirect and survives exchange and refresh", async () => {
+  const t = convexTest(schema, modules);
+  const { body: client } = await registerClient(t, {
+    token_endpoint_auth_method: "none",
+  });
+  const verifier = "k".repeat(64);
+  const challenge = await challengeFor(verifier);
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: client.client_id,
+    redirect_uri: REDIRECT,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    scope: "coach",
+    state: "xyz",
+  });
+  const authorization = await t.fetch("/oauth/authorize?" + params, {
+    redirect: "manual",
+  });
+  const consent = new URL(authorization.headers.get("Location")!);
+  expect(consent.pathname).toBe("/oauth/consent/coach");
+  expect(consent.searchParams.get("scope")).toBe("coach");
+  const { redirectTo } = await t
+    .withIdentity({ name: "athlete" })
+    .action(api.mcp.oauth.approve, {
+      clientId: client.client_id,
+      redirectUri: REDIRECT,
+      scopes: ["coach"],
+      codeChallenge: challenge,
+      allow: true,
+    });
+  const { body: grant } = await postForm(t, "/oauth/token", {
+    grant_type: "authorization_code",
+    client_id: client.client_id,
+    redirect_uri: REDIRECT,
+    code: new URL(redirectTo).searchParams.get("code")!,
+    code_verifier: verifier,
+  });
+  expect(grant.scope).toBe("coach");
+  const headers = { Authorization: "Bearer " + grant.access_token };
+  expect((await t.fetch("/v1/workouts", { headers })).status).toBe(403);
+  const refreshed = await postForm(t, "/oauth/token", {
+    grant_type: "refresh_token",
+    refresh_token: grant.refresh_token,
+    client_id: client.client_id,
+    scope: "read coach",
+  });
+  expect(refreshed.body.scope).toBe("coach");
+});

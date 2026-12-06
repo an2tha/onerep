@@ -17,7 +17,7 @@
   font-family: inherit;
 }
 .endurance-workout .leaflet-control-attribution {
-  font-size: 10px;
+  font-size: 11px;
 }
 .endurance-workout button:focus-visible {
   outline: 2px solid var(--foreground);
@@ -26,5 +26,13 @@
 @supports not (backdrop-filter: blur(1px)) {
   .endurance-workout .endurance-glass {
     background-color: var(--background);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .endurance-workout .endurance-glass {
+    background-color: var(--background);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

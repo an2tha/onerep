@@ -113,7 +113,12 @@ export default function Login() {
   const requestedMode =
     searchParams.get("mode") === "signup" ? "signup" : "signin"
   const nextPath = safeAuthRedirectPath(searchParams.get("next") ?? (isDeveloperConsoleOrigin() ? "/developers" : "/"))
-  const newUserNext = nextPath === "/developers" || nextPath.startsWith("/oauth/consent?") ? nextPath : "/onboarding"
+  const newUserNext =
+    nextPath === "/developers" ||
+    nextPath.startsWith("/oauth/consent?") ||
+    nextPath.startsWith("/oauth/consent/coach?")
+      ? nextPath
+      : "/onboarding"
   const [mode, setMode] = useState<LoginMode>(requestedMode)
   const [modeDirection, setModeDirection] = useState<"forward" | "back">(
     "forward"

@@ -3,6 +3,21 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   "preview_urls": false,
-  "assets": { "directory": "./output/developers-console", "html_handling": "drop-trailing-slash" },
-  "routes": [{ "pattern": "developers.onerep.life", "custom_domain": true }]
+  "assets": {
+    "directory": "./output/developers-console",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": [
+      "/v1/coach/chat"
+    ]
+  },
+  "routes": [
+    {
+      "pattern": "developers.onerep.life",
+      "custom_domain": true
+    }
+  ],
+  "main": "workers/coach-chat.js",
+  "vars": {
+    "COACH_HTTP_ORIGIN": "https://chatty-panda-144.convex.site"
+  }
 }

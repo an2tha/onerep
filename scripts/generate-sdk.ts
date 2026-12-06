@@ -39,7 +39,9 @@ function typeOf(schema: Schema): string {
 }
 
 const routes = API_ROUTES.map(({operation, method, path, scope, summary}) => {
-  const schema = findTool(operation)?.inputSchema;
+  const schema = operation === "coach_chat" ? {
+    required:["message"], properties:{message:{type:"string"},history:{type:"array",items:{type:"object",required:["role","content"],properties:{role:{enum:["user","assistant"]},content:{type:"string"}}}}},
+  } : findTool(operation)?.inputSchema;
   const required = new Set(schema?.required);
   for (const match of path.matchAll(/:(\w+)/g)) required.add(match[1]);
   const input = typeOf({type: "object", properties: schema?.properties ?? {}, required: [...required]} as Schema);

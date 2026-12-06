@@ -684,9 +684,7 @@ export default function Workouts({ embedded = false }: { embedded?: boolean }) {
    * choice — describe it, or start from a preset — is made once, next to the
    * day it applies to, rather than being implied by which button was tapped.
    */
-  const [logPastDate, setLogPastDate] = useState<string | null>(() =>
-    searchParams.get("logPast")
-  )
+  const [logPastDate, setLogPastDate] = useState<string | null>(null)
   const startRetroLog = useCallback((date: string) => {
     hapticMedium()
     setLogPastDate(date)
@@ -695,7 +693,9 @@ export default function Workouts({ embedded = false }: { embedded?: boolean }) {
   // Consume `?logPast=` once. Leaving it in the URL would reopen the sheet
   // every time this tab is returned to.
   useEffect(() => {
-    if (!searchParams.has("logPast")) return
+    const requestedDate = searchParams.get("logPast")
+    if (requestedDate === null) return
+    if (/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) setLogPastDate(requestedDate)
     const next = new URLSearchParams(searchParams)
     next.delete("logPast")
     setSearchParams(next, { replace: true })

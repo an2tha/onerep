@@ -1361,7 +1361,8 @@ const router = createBrowserRouter([
         // Where /oauth/authorize sends the browser. Behind the guard on
         // purpose: an approval is only worth anything if we know whose it is,
         // and the sign-in detour returns here with the query string intact.
-        path: "/oauth/consent",
+        // Older app bundles must never render a Coach grant as read-only.
+        path: "/oauth/consent/coach?",
         element: (
           <AuthGuard>
             <ErrorBoundary label={tr("Connect app")}>

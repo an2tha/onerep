@@ -8,6 +8,7 @@ import {
   CLIENT_SECRET_PREFIX,
   REFRESH_TOKEN_PREFIX,
   parseScopes,
+  type Scope,
   type RedeemResult,
   type RefreshResult,
 } from "./oauth";
@@ -87,7 +88,7 @@ export const protectedResourceMetadata = httpAction(async (_ctx, request) => {
     {
       resource: rest ? `${convexSiteUrl}/v1` : RESOURCE_URL,
       authorization_servers: [convexSiteUrl],
-      scopes_supported: ["read", "write"],
+      scopes_supported: rest ? ["read", "write", "coach"] : ["read", "write"],
       bearer_methods_supported: ["header"],
       resource_documentation: rest
         ? "https://developers.onerep.life"
@@ -107,7 +108,7 @@ export const authorizationServerMetadata = httpAction(async () => {
       token_endpoint: `${convexSiteUrl}/oauth/token`,
       registration_endpoint: `${convexSiteUrl}/oauth/register`,
       revocation_endpoint: `${convexSiteUrl}/oauth/revoke`,
-      scopes_supported: ["read", "write"],
+      scopes_supported: ["read", "write", "coach"],
       response_types_supported: ["code"],
       grant_types_supported: ["authorization_code", "refresh_token"],
       // S256 only. `plain` is in the spec for clients that cannot hash, and
@@ -315,13 +316,16 @@ export const authorize = httpAction(async (ctx, request) => {
 
   const scopes = parseScopes(params.get("scope"));
   if (scopes === null) {
-    return fail("invalid_scope", "Scopes must be some of: read, write.");
+    return fail("invalid_scope", "Scopes must be some of: read, write, coach.");
   }
 
   // The consent screen lives in the app, which is where a session already is.
   // The parameters are re-encoded rather than forwarded wholesale so nothing
   // the client invented rides along into our own origin.
-  const consent = new URL("/oauth/consent", siteUrl);
+  const consent = new URL(
+    scopes.includes("coach") ? "/oauth/consent/coach" : "/oauth/consent",
+    siteUrl,
+  );
   consent.searchParams.set("client_id", clientId);
   consent.searchParams.set("redirect_uri", redirectUri);
   consent.searchParams.set("scope", scopes.join(" "));
@@ -434,7 +438,7 @@ export const token = httpAction(async (ctx, request) => {
     if (requested === null) {
       return oauthError(
         "invalid_scope",
-        "Scopes must be some of: read, write.",
+        "Scopes must be some of: read, write, coach.",
       );
     }
     const explicit = (form.get("scope") ?? "").trim().length > 0;
@@ -469,7 +473,7 @@ async function issue(
     | { codeHash: string; redirectUri: string; challenge: string }
     | {
         userId: string;
-        scopes: ("read" | "write")[];
+        scopes: Scope[];
         supersedes: Id<"mcpRefreshTokens">;
       }
   ),
@@ -481,7 +485,7 @@ async function issue(
     accessTokenPrefix: secretPrefix(accessToken, TOKEN_PREFIX),
     refreshTokenHash: await sha256Hex(refreshToken),
   };
-  let scopes: ("read" | "write")[];
+  let scopes: Scope[];
   try {
     if ("codeHash" in args) {
       const redeemed: RedeemResult = await ctx.runMutation(

@@ -43,7 +43,7 @@ type ConnectionRow = {
   id: Id<"mcpTokens">
   clientId: string
   name: string
-  scopes: Array<"read" | "write" | "delete">
+  scopes: Array<"read" | "write" | "delete" | "coach">
   createdAt: number
   expiresAt: number | null
   lastUsedAt: number | null
@@ -61,12 +61,18 @@ type Scope = "read" | "write" | "delete"
 
 const ARM_WINDOW_MS = 4000
 
-function usedLabel(row: { scopes: Scope[]; lastUsedAt: number | null }) {
-  const scope = row.scopes.includes("delete")
+function usedLabel(row: {
+  scopes: (Scope | "coach")[]
+  lastUsedAt: number | null
+}) {
+  const base = row.scopes.includes("delete")
     ? tr("full access")
     : row.scopes.includes("write")
       ? tr("read & write")
       : tr("read only")
+  const scope = row.scopes.includes("coach")
+    ? [...row.scopes.filter(s => s !== "coach"), tr("Chat with Coach")].join(" + ")
+    : base
   if (!row.lastUsedAt) return tr("{{value0}} · never used", { value0: scope })
   const days = Math.floor((Date.now() - row.lastUsedAt) / 86_400_000)
   if (days === 0) return tr("{{value0}} · used today", { value0: scope })

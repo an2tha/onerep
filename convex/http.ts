@@ -11,7 +11,8 @@ import {
   revoke,
   token,
 } from "./mcp/oauthServer";
-import { restApi } from "./api/rest";
+import { coachChat } from "./api/coach";
+import { COACH_ROUTE, restApi } from "./api/rest";
 import { submit as waitlistSubmit } from "./marketing/waitlist";
 import {
   appleAuthConfigured,
@@ -135,6 +136,9 @@ for (const [path, handler] of [
   http.route({ path, method: "POST", handler });
   http.route({ path, method: "OPTIONS", handler: preflight });
 }
+
+http.route({path:COACH_ROUTE.path, method:"POST", handler:coachChat});
+http.route({path:COACH_ROUTE.path, method:"OPTIONS", handler:coachChat});
 
 // The REST API, same keys and the same reasoning about CORS. The bare "/v1"
 // has to be spelled out separately: a prefix route only matches what comes
